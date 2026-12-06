@@ -9,7 +9,8 @@ export async function render(el, api) {
   el.innerHTML = `
     <h1>Gyári árak</h1>
     <p>Nettó ár, <strong>Ft/tonna</strong>. Kattintson a cellába, írja be az új árat, és nyomjon Entert: azonnal mentődik.
-    Ha egy termék egy telephelyen nem kapható, hagyja üresen a cellát.</p>
+    Ha egy termék egy telephelyen <strong>nem kapható</strong>, hagyja üresen a cellát (vagy törölje ki az árat):
+    az árajánlatnál a program ezt a telephelyet ennél a terméknél nem veszi figyelembe.</p>
     <p class="muted">Tipp: Excelből is bemásolhat egy egész táblázatrészt. Jelölje ki az árakat az Excelben, Ctrl+C,
     majd itt kattintson a bal felső cellába, és Ctrl+V.</p>
     <div id="racs"></div>`;
@@ -17,6 +18,7 @@ export async function render(el, api) {
   racs({
     el: el.querySelector('#racs'),
     sorFejlec: 'Termék \\ Telephely',
+    uresFelirat: 'nem kapható',
     sorok: termekek,
     oszlopok: telephelyek.map((t) => ({ id: t.id, nev: `${t.nev} – ${t.telepules}` })),
     ertek: (t, p) => terkep.get(kulcs(t, p))?.ar_ft_t ?? null,
