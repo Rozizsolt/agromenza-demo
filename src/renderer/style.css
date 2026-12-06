@@ -125,6 +125,12 @@ table.forrasok tr.hianyzo { background: var(--sarga-halvany); }
 tr.reszlet td { background: var(--hatter); }
 table.belso { font-size: 15px; }
 
+/* Heti fuvartervezés, rendelések */
+.het-valto { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 8px 0 4px; }
+.het-cim { font-family: Oswald, Arial, sans-serif; font-size: 22px; color: var(--zold-sotet); }
+tr.kiosztatlan { background: var(--sarga-halvany); }
+.cimke.szurke { background: var(--szurke); }
+
 /* Rendezhető fejléc */
 th.rendezheto { cursor: pointer; user-select: none; white-space: nowrap; }
 th.rendezheto:hover { background: var(--sarga-halvany); }
@@ -164,3 +170,4 @@ table.szerk input:focus { border-color: var(--sarga); background: #fff; }
 .toast { position: fixed; bottom: 24px; right: 24px; background: var(--zold); color: #fff; padding: 12px 20px;
   border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.2); z-index: 10; max-width: 520px; }
 .toast.hiba { background: var(--piros); }
+td:first-child { white-space: nowrap; }

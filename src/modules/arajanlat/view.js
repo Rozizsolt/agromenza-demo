@@ -22,8 +22,9 @@ export async function render(el, api) {
         <div id="ugyfelKereso"></div></label>
       <label>Szállítási hely (település)
         <input id="cel" list="telepulesek" placeholder="pl. Cegléd" /></label>
-      <label>Dátum <input id="datum" type="date" value="${ma()}" /></label>
+      <label>Ajánlat kelte <input id="datum" type="date" value="${ma()}" /></label>
       <label>Érvényes (nap) <input id="ervenyes" type="number" min="1" value="8" style="width:90px" /></label>
+      <div class="muted" id="ervenyesIg" style="padding-bottom:10px"></div>
       <datalist id="telepulesek">${telepulesek.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
     </div>
     <div id="tetelek"></div>
@@ -40,6 +41,17 @@ export async function render(el, api) {
   `;
   const $ = (s) => el.querySelector(s);
   const tetelDiv = $('#tetelek');
+  // A kiszámolt érvényességi dátum kiírása (kelte + érvényes napok) – ez kerül a Word ajánlatba is.
+  const ervenyesFrissit = () => {
+    const d = $('#datum').value, n = Number($('#ervenyes').value) || 0;
+    if (!d || !n) { $('#ervenyesIg').textContent = ''; return; }
+    const [y, m, nap] = d.split('-').map(Number);
+    const v = new Date(y, m - 1, nap + n);
+    $('#ervenyesIg').textContent = `Érvényes: ${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}-ig`;
+  };
+  $('#datum').addEventListener('input', ervenyesFrissit);
+  $('#ervenyes').addEventListener('input', ervenyesFrissit);
+  ervenyesFrissit();
   kereso({
     el: $('#ugyfelKereso'),
     azonosito: 'ugyfel',
