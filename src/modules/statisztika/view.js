@@ -1,6 +1,6 @@
 import { esc, ft, szam } from '../../renderer/lib/seged.js';
 
-const IDOSZAKOK = [['het', 'Hét', 'Utolsó 26 hét'], ['honap', 'Hónap', 'Utolsó 12 hónap'], ['ev', 'Év', 'Utolsó 3 év']];
+const IDOSZAKOK = [['het', 'Hét', 'A kiválasztott év hetei'], ['honap', 'Hónap', 'A kiválasztott év hónapjai'], ['ev', 'Év', 'Utolsó 3 év']];
 const FORRASOK = [['rendelesek', 'Rendelések (szállítás napja szerint)'], ['ajanlatok', 'Mentett ajánlatok (ajánlat kelte szerint)']];
 const TOP = 8;
 
@@ -52,7 +52,7 @@ function savok(lista, szin, tobb = true) {
 }
 
 export async function render(el, api) {
-  let forras = 'rendelesek', idoszak = 'honap';
+  let forras = 'rendelesek', idoszak = 'het', ev = null;
 
   el.innerHTML = `
     <h1>Statisztika</h1>
@@ -60,6 +60,7 @@ export async function render(el, api) {
       <label>Adatforrás <select id="forras">${FORRASOK.map(([k, c]) => `<option value="${k}">${esc(c)}</option>`).join('')}</select></label>
       <div><div class="muted" style="font-size:14px;font-weight:600;margin-bottom:4px">Időszak</div>
         <div class="szegmens" id="idoszak">${IDOSZAKOK.map(([k, c, t]) => `<button type="button" data-k="${k}" title="${esc(t)}">${esc(c)}</button>`).join('')}</div></div>
+      <label id="evBlokk">Év <select id="ev"></select></label>
       <span class="muted" id="tartomany" style="padding-bottom:10px"></span>
     </div>
     <div id="tartalom"></div>`;
@@ -67,7 +68,10 @@ export async function render(el, api) {
 
   async function frissit() {
     el.querySelectorAll('#idoszak button').forEach((b) => b.classList.toggle('aktiv', b.dataset.k === idoszak));
-    const a = await api.adat('statisztika', 'osszesito', { forras, idoszak });
+    const a = await api.adat('statisztika', 'osszesito', { forras, idoszak, ev });
+    ev = a.ev;
+    $('#ev').innerHTML = a.evek.map((e) => `<option value="${e}"${e === ev ? ' selected' : ''}>${e}</option>`).join('');
+    $('#evBlokk').style.display = idoszak === 'ev' ? 'none' : '';
     const rend = a.forras === 'rendelesek';
     const egyseg = rend ? 'rendelés' : 'ajánlat';
     $('#tartomany').textContent = `${a.tol} – ${a.ig}`;
@@ -90,6 +94,7 @@ export async function render(el, api) {
   }
 
   $('#forras').onchange = (e) => { forras = e.target.value; frissit(); };
+  $('#ev').onchange = (e) => { ev = Number(e.target.value); frissit(); };
   $('#idoszak').onclick = (e) => { const k = e.target.dataset?.k; if (k) { idoszak = k; frissit(); } };
   frissit();
 }
