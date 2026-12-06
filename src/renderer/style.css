@@ -171,3 +171,17 @@ table.szerk input:focus { border-color: var(--sarga); background: #fff; }
   border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.2); z-index: 10; max-width: 520px; }
 .toast.hiba { background: var(--piros); }
 td:first-child { white-space: nowrap; }
+
+/* Statisztika */
+.szegmens { display: inline-flex; border: 1px solid #c7cbd1; border-radius: 4px; overflow: hidden; background: #fff; }
+.szegmens button { font: 600 16px "Open Sans", Arial, sans-serif; padding: 10px 22px; border: none; background: #fff; color: var(--szoveg); cursor: pointer; }
+.szegmens button + button { border-left: 1px solid #c7cbd1; }
+.szegmens button:hover { background: var(--sarga-halvany); }
+.szegmens button.aktiv { background: var(--zold); color: #fff; }
+.stat-racs { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.stat-lista .sor { margin: 0 0 12px; }
+.stat-lista .fej { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; margin-bottom: 3px; }
+.stat-lista .nev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-lista .ertek { white-space: nowrap; }
+.stat-lista .ertek .muted { font-size: 13px; }
+.stat-lista .sav div { height: 14px; border-radius: 2px; }
