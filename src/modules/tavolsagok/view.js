@@ -11,6 +11,8 @@ export async function render(el, api) {
   await szerkesztoLista({
     el: el.querySelector('#lista'),
     muveletek: muveletekModulbol(api, 'tavolsagok'),
+    api,
+    mentesKulcs: 'tavolsagok',
     mezok: [
       { nev: 'telepules_a', cim: 'Egyik település', kotelezo: true, lista: 'tel-lista', szelesseg: '220px' },
       { nev: 'telepules_b', cim: 'Másik település', kotelezo: true, lista: 'tel-lista', szelesseg: '220px' },

@@ -5,8 +5,10 @@
 // mezok: [{ nev: 'oszlop', cim: 'Felirat', kotelezo, szam, tipus: 'checkbox', szelesseg: '200px', lista: 'datalist-id' }]
 // muveletek: { betolt(), hozzaad(adat), modosit(id, adat), torol(id) } – a torol elhagyható.
 import { esc, parseSzam, uzenet } from './seged.js';
+import { rendez, rendezhetoFejlec, rendezesBetolt } from './rendezes.js';
 
-export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, extraHtml = '' }) {
+// mentesKulcs + api: a fejlécre kattintva rendezhető, és a választást a program megjegyzi.
+export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, extraHtml = '', api = null, mentesKulcs = null }) {
   const mezoNevek = mezok.map((m) => m.nev);
   const torolheto = typeof muveletek.torol === 'function';
   const ertekHtml = (m, v) => {
@@ -22,9 +24,20 @@ export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, ext
         <button class="btn" id="hozzaad">Hozzáadás</button>
       </div></div>
     ${kereso ? '<div class="form"><input id="szuro" placeholder="Keresés..." style="flex:1" /></div>' : ''}
-    <table class="szerk"><thead><tr>${mezok.map((m) => `<th>${esc(m.cim)}</th>`).join('')}${torolheto ? '<th></th>' : ''}</tr></thead>
+    <table class="szerk"><thead><tr class="lista-fejlec"></tr></thead>
     <tbody id="sorok"></tbody></table>`;
   const tbody = el.querySelector('#sorok');
+
+  // Fejléc: rendezhető, ha van mentesKulcs (alap: első oszlop ábécérendben), különben sima feliratok.
+  const tipusa = (m) => (m.szam || m.tipus === 'checkbox' ? 'szam' : 'szoveg');
+  const allapot = mentesKulcs
+    ? await rendezesBetolt(api, mentesKulcs, { kulcs: mezok[0].nev, tipus: tipusa(mezok[0]), irany: 'fel' })
+    : { kulcs: null };
+  const fejlecOszlopok = [
+    ...mezok.map((m) => ({ cim: esc(m.cim), kulcs: mentesKulcs ? m.nev : null, tipus: tipusa(m) })),
+    ...(torolheto ? [{ cim: '' }] : []),
+  ];
+  rendezhetoFejlec(el.querySelector('.lista-fejlec'), fejlecOszlopok, allapot, () => frissit(), { api, mentesKulcs });
 
   // Űrlap-ellenőrzés: kötelező mezők, számok.
   function ellenoriz(adat) {
@@ -43,7 +56,7 @@ export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, ext
   }
 
   async function frissit() {
-    const sorok = await muveletek.betolt();
+    const sorok = rendez(await muveletek.betolt(), allapot);
     const szuro = kereso ? el.querySelector('#szuro').value.trim().toLocaleLowerCase('hu') : '';
     const lathato = szuro
       ? sorok.filter((s) => mezoNevek.some((n) => String(s[n] ?? '').toLocaleLowerCase('hu').includes(szuro)))

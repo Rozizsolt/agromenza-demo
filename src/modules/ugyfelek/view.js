@@ -5,6 +5,8 @@ export async function render(el, api) {
   await szerkesztoLista({
     el: el.querySelector('#lista'),
     muveletek: muveletekModulbol(api, 'ugyfelek'),
+    api,
+    mentesKulcs: 'ugyfelek',
     mezok: [
       { nev: 'nev', cim: 'Név', kotelezo: true, szelesseg: '240px' },
       { nev: 'telepules', cim: 'Település', kotelezo: true, szelesseg: '160px' },

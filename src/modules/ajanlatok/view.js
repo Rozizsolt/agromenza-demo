@@ -1,5 +1,5 @@
 import { esc, ft, szam, uzenet } from '../../renderer/lib/seged.js';
-import { rendez, rendezhetoFejlec } from '../../renderer/lib/rendezes.js';
+import { rendez, rendezhetoFejlec, rendezesBetolt } from '../../renderer/lib/rendezes.js';
 
 export async function render(el, api) {
   el.innerHTML = `
@@ -13,7 +13,7 @@ export async function render(el, api) {
   const lista = el.querySelector('#lista');
 
   // Rendezés: alapból a legújabb elöl (ajánlatszám szerint csökkenő); fejlécre kattintva más oszlop szerint.
-  const allapot = { kulcs: 'szam', tipus: 'szoveg', irany: 'le' };
+  const allapot = await rendezesBetolt(api, 'ajanlatok', { kulcs: 'szam', tipus: 'szoveg', irany: 'le' });
   let utolsoSorok = [];
   rendezhetoFejlec(el.querySelector('#fejlec'), [
     { cim: 'Szám', kulcs: 'szam', tipus: 'szoveg' },
@@ -22,7 +22,7 @@ export async function render(el, api) {
     { cim: 'Szállítási hely', kulcs: 'cel_telepules', tipus: 'szoveg' },
     { cim: 'Összesen (nettó)', kulcs: 'osszesen', tipus: 'szam' },
     { cim: '' },
-  ], allapot, () => rajzol(utolsoSorok));
+  ], allapot, () => rajzol(utolsoSorok), { api, mentesKulcs: 'ajanlatok' });
 
   const export_ = async (csatorna, id) => {
     const v = await api.invoke(csatorna, id);
