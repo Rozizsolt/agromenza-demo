@@ -1,0 +1,5 @@
+
+body { padding-top: 34px; }
+.demo-sav { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 50; display: flex; align-items: center; gap: 14px;
+  padding: 0 16px; background: #3d825d; color: #fff; font-size: 14px; }
+.demo-sav button { margin-left: auto; font: inherit; border: none; border-radius: 4px; padding: 3px 10px; background: #e4c33e; color: #2b2b2b; cursor: pointer; }

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'" />
+  <title>AgroMenza – webes demó</title>
+  <!-- Betűtípusok helyben (internet nélkül is működik), az agromenza.hu-val egyezően -->
+  <link rel="stylesheet" href="../../node_modules/@fontsource/open-sans/400.css" />
+  <link rel="stylesheet" href="../../node_modules/@fontsource/open-sans/600.css" />
+  <link rel="stylesheet" href="../../node_modules/@fontsource/open-sans/700.css" />
+  <link rel="stylesheet" href="../../node_modules/@fontsource/oswald/500.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="demo.css" />
+</head>
+<body>
+  <nav id="sidebar">
+    <div class="brand">
+      <div class="wordmark"><span class="agro">Agro</span><span class="menza">Menza</span></div>
+      <div class="alcim">Árajánlat-kezelő</div>
+    </div>
+    <ul id="menu"></ul>
+    <div class="sidebar-lab">info@agromenza.hu<br />+36 30 985 2111</div>
+  </nav>
+  <main id="content"></main>
+  <script src="sql-wasm.js"></script>
+  <script src="demo-api.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
