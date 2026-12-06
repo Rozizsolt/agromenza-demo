@@ -78,7 +78,7 @@ export async function render(el, api) {
           </tr></thead><tbody>
           ${t.lista.map((f) => {
             if (f.hiany === 'tavolsag')
-              return `<tr class="hianyzo"><td></td><td>${esc(f.nev)}<br><span class="muted">${esc(f.telepules)}</span></td>
+              return `<tr class="hianyzo"><td></td><td>${esc(f.nev)}${f.nev === f.telepules ? '' : `<br><span class="muted">${esc(f.telepules)}</span>`}</td>
                 <td colspan="5">⚠️ Hiányzó távolság: ${esc(f.telepules)} – ${esc(cel)}
                   <input class="km-input" data-tetel="${i}" data-telepules="${esc(f.telepules)}" placeholder="km" style="width:80px" />
                   <button class="btn kicsi km-mentes" data-tetel="${i}" data-telepules="${esc(f.telepules)}">Mentés</button></td></tr>`;
@@ -88,7 +88,7 @@ export async function render(el, api) {
             const val = f.telephely_id === t.valasztott;
             return `<tr class="${val ? 'valasztott' : ''}">
               <td><input type="radio" name="forras${i}" data-tetel="${i}" value="${f.telephely_id}" ${val ? 'checked' : ''}></td>
-              <td>${esc(f.nev)}<br><span class="muted">${esc(f.telepules)}</span>
+              <td>${esc(f.nev)}${f.nev === f.telepules ? '' : `<br><span class="muted">${esc(f.telepules)}</span>`}
                 ${f.telephely_id === legolcsobbId ? '<span class="cimke">legolcsóbb</span>' : ''}</td>
               <td>${szam(f.km)} km<br><span class="muted">${esc(f.sav.nev)}</span></td>
               <td>${ft(f.ar)}/t</td><td>${ft(f.szallitas)}/t</td><td><strong>${ft(f.egysegar)}/t</strong></td>

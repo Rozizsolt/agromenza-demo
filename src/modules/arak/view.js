@@ -20,7 +20,7 @@ export async function render(el, api) {
     sorFejlec: 'Termék \\ Telephely',
     uresFelirat: 'nem kapható',
     sorok: termekek,
-    oszlopok: telephelyek.map((t) => ({ id: t.id, nev: `${t.nev} – ${t.telepules}` })),
+    oszlopok: telephelyek.map((t) => ({ id: t.id, nev: t.nev === t.telepules ? t.nev : `${t.nev} – ${t.telepules}` })),
     ertek: (t, p) => terkep.get(kulcs(t, p))?.ar_ft_t ?? null,
     info: (t, p) => {
       const a = terkep.get(kulcs(t, p));
