@@ -1,4 +1,5 @@
 import { esc, ft, szam, uzenet } from '../../renderer/lib/seged.js';
+import { rendez, rendezhetoFejlec } from '../../renderer/lib/rendezes.js';
 
 export async function render(el, api) {
   el.innerHTML = `
@@ -7,9 +8,21 @@ export async function render(el, api) {
       <input id="kereses" placeholder="Keresés ügyfélre, számra, településre..." style="flex:1" />
       <button class="btn secondary" id="osszes">Összes ajánlat Excelben</button>
     </div>
-    <table><thead><tr><th>Szám</th><th>Dátum</th><th>Ügyfél</th><th>Szállítási hely</th><th>Összesen (nettó)</th><th></th></tr></thead>
+    <table><thead><tr id="fejlec"></tr></thead>
     <tbody id="lista"></tbody></table>`;
   const lista = el.querySelector('#lista');
+
+  // Rendezés: alapból a legújabb elöl (ajánlatszám szerint csökkenő); fejlécre kattintva más oszlop szerint.
+  const allapot = { kulcs: 'szam', tipus: 'szoveg', irany: 'le' };
+  let utolsoSorok = [];
+  rendezhetoFejlec(el.querySelector('#fejlec'), [
+    { cim: 'Szám', kulcs: 'szam', tipus: 'szoveg' },
+    { cim: 'Dátum', kulcs: 'datum', tipus: 'datum' },
+    { cim: 'Ügyfél', kulcs: 'ugyfel', tipus: 'szoveg' },
+    { cim: 'Szállítási hely', kulcs: 'cel_telepules', tipus: 'szoveg' },
+    { cim: 'Összesen (nettó)', kulcs: 'osszesen', tipus: 'szam' },
+    { cim: '' },
+  ], allapot, () => rajzol(utolsoSorok));
 
   const export_ = async (csatorna, id) => {
     const v = await api.invoke(csatorna, id);
@@ -17,7 +30,12 @@ export async function render(el, api) {
   };
 
   async function frissit() {
-    const sorok = await api.adat('ajanlatok', 'lista', el.querySelector('#kereses').value);
+    utolsoSorok = await api.adat('ajanlatok', 'lista', el.querySelector('#kereses').value);
+    rajzol(utolsoSorok);
+  }
+
+  function rajzol(osszes) {
+    const sorok = rendez(osszes, allapot);
     lista.innerHTML = sorok.length ? sorok.map((a) => `
       <tr><td><strong>${esc(a.szam)}</strong></td><td>${esc(a.datum)}</td><td>${esc(a.ugyfel || '–')}</td>
         <td>${esc(a.cel_telepules)}</td><td>${ft(a.osszesen)}</td>

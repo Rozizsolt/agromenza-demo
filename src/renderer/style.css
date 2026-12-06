@@ -125,6 +125,12 @@ table.forrasok tr.hianyzo { background: var(--sarga-halvany); }
 tr.reszlet td { background: var(--hatter); }
 table.belso { font-size: 15px; }
 
+/* Rendezhető fejléc */
+th.rendezheto { cursor: pointer; user-select: none; white-space: nowrap; }
+th.rendezheto:hover { background: var(--sarga-halvany); }
+th.rendezheto.aktiv { color: var(--zold-sotet); }
+th .nyil { font-size: 12px; margin-left: 4px; }
+
 /* Kereshető választó */
 .kereso { position: relative; }
 .kereso-mezo { width: 100%; padding-right: 36px; }
