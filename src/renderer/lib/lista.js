@@ -8,7 +8,7 @@ import { esc, parseSzam, uzenet } from './seged.js';
 import { rendez, rendezhetoFejlec, rendezesBetolt } from './rendezes.js';
 
 // mentesKulcs + api: a fejlécre kattintva rendezhető, és a választást a program megjegyzi.
-export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, extraHtml = '', api = null, mentesKulcs = null }) {
+export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, extraHtml = '', api = null, mentesKulcs = null, torlesKerdes = 'Biztosan törli ezt a sort?' }) {
   const mezoNevek = mezok.map((m) => m.nev);
   const torolheto = typeof muveletek.torol === 'function';
   const ertekHtml = (m, v) => {
@@ -96,7 +96,7 @@ export async function szerkesztoLista({ el, mezok, muveletek, kereso = true, ext
 
   tbody.addEventListener('click', async (e) => {
     if (!e.target.classList.contains('torol')) return;
-    if (!confirm('Biztosan törli ezt a sort?')) return;
+    if (!confirm(torlesKerdes)) return;
     try {
       await muveletek.torol(Number(e.target.closest('tr').dataset.id));
     } catch (err) {
