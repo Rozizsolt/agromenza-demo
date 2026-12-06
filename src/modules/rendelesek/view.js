@@ -1,7 +1,7 @@
 import { esc, ft, szam, parseSzam, uzenet } from '../../renderer/lib/seged.js';
 import { kereso } from '../../renderer/lib/kereso.js';
 import { rendez, rendezhetoFejlec, rendezesBetolt } from '../../renderer/lib/rendezes.js';
-import { jovoHet, ezAHet, hetJelzo, datumNappal } from '../../renderer/lib/het.js';
+import { jovoHet, ezAHet, hetJelzo, datumNappal, maStr } from '../../renderer/lib/het.js';
 
 const JELZO = { jovo: '<span class="cimke">jövő hét</span>', ez: '<span class="cimke szurke">ez a hét</span>' };
 
@@ -12,6 +12,7 @@ export async function render(el, api) {
   el.innerHTML = `
     <h1>Rendelések</h1>
     <div class="kartya racs">
+      <label>Felvétel napja <input id="rogzitve" type="date" value="${maStr()}" /></label>
       <label>Szállítás napja <input id="datum" type="date" value="${jh.tol}" /></label>
       <label style="min-width:300px">Ügyfél <div id="ugyfelKereso"></div></label>
       <label style="min-width:300px">Termék <div id="termekKereso"></div></label>
@@ -61,6 +62,7 @@ export async function render(el, api) {
         tonna: Number.isNaN(tonna) ? null : tonna,
         telephelyId: Number($('#telephely').value) || null,
         megjegyzes: $('#megjegyzes').value.trim(),
+        rogzitve: $('#rogzitve').value,
       });
       uzenet('Rendelés felvéve.');
       $('#tonna').value = ''; $('#megjegyzes').value = '';
@@ -72,6 +74,7 @@ export async function render(el, api) {
   const allapot = await rendezesBetolt(api, 'rendelesek', { kulcs: 'szallitas_datum', tipus: 'datum', irany: 'fel' });
   let sorok = [];
   rendezhetoFejlec($('#fejlec'), [
+    { cim: 'Felvétel napja', kulcs: 'rogzitve', tipus: 'datum' },
     { cim: 'Szállítás napja', kulcs: 'szallitas_datum', tipus: 'datum' },
     { cim: 'Ügyfél', kulcs: 'ugyfel', tipus: 'szoveg' },
     { cim: 'Település', kulcs: 'cel_telepules', tipus: 'szoveg' },
@@ -85,12 +88,13 @@ export async function render(el, api) {
   function rajzol() {
     const r = rendez(sorok, allapot);
     $('#lista').innerHTML = r.length ? r.map((x) => `<tr>
+        <td>${esc(x.rogzitve || '–')}</td>
         <td>${esc(datumNappal(x.szallitas_datum))} ${JELZO[hetJelzo(x.szallitas_datum)] || ''}</td>
         <td>${esc(x.ugyfel || '–')}</td><td>${esc(x.cel_telepules)}</td><td>${esc(x.termek_nev)}</td>
         <td>${szam(x.tonna)} t</td><td>${esc(x.telephely_nev || '–')}</td>
         <td>${x.fuvarozo ? esc(x.fuvarozo) : '<span class="muted">nincs kiosztva</span>'}</td>
         <td><button class="btn kicsi secondary" data-torol="${x.id}">Törlés</button></td></tr>`).join('')
-      : '<tr><td colspan="8" class="muted">Ebben az időszakban nincs rendelés.</td></tr>';
+      : '<tr><td colspan="9" class="muted">Ebben az időszakban nincs rendelés.</td></tr>';
     const t = sorok.reduce((s, x) => s + Number(x.tonna), 0);
     $('#osszeg').textContent = `${sorok.length} rendelés, összesen ${szam(t)} t`;
   }
