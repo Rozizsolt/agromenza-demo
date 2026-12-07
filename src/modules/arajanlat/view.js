@@ -10,6 +10,7 @@ const HIANY_SZOVEG = {
 export async function render(el, api) {
   // Minden adat az adatrétegből jön (arajanlat/adat.js), itt nincs SQL és nincs árszámítás.
   const { ugyfelek, termekek, telepulesek } = await api.adat('arajanlat', 'kezdoAdatok');
+  const szabalyok = await api.adat('beallitasok', 'szabalyok');
 
   // Az ajánlat állapota
   let tetelek = [{ termekId: null, tonna: null, lista: [], valasztott: null, kezi: false }];
@@ -23,7 +24,7 @@ export async function render(el, api) {
       <label>Szállítási hely (település)
         <input id="cel" list="telepulesek" placeholder="pl. Cegléd" /></label>
       <label>Ajánlat kelte <input id="datum" type="date" value="${ma()}" /></label>
-      <label>Érvényes (nap) <input id="ervenyes" type="number" min="1" value="8" style="width:90px" /></label>
+      <label>Érvényes (nap) <input id="ervenyes" type="number" min="1" value="${szabalyok.ajanlatErvenyesNap}" style="width:90px" /></label>
       <div class="muted" id="ervenyesIg" style="padding-bottom:10px"></div>
       <datalist id="telepulesek">${telepulesek.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
     </div>
