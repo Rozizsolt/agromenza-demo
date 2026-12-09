@@ -185,3 +185,23 @@ td:first-child { white-space: nowrap; }
 .stat-lista .ertek { white-space: nowrap; }
 .stat-lista .ertek .muted { font-size: 13px; }
 .stat-lista .sav div { height: 14px; border-radius: 2px; }
+
+/* Ügyfél árlista */
+.jobb { text-align: right; }
+.kis { font-size: 13px; }
+table.arlista th { position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 14px; }
+table.arlista td { padding: 4px 5px; font-size: 14px; vertical-align: top; }
+table.arlista td:nth-child(3) { min-width: 140px; }
+table.arlista td input { width: 80px; text-align: right; padding: 4px 5px; font-size: 14px; }
+table.arlista td input.rovid { width: 54px; }
+table.arlista td input.fuvarozo { width: 96px; text-align: left; display: block; margin-top: 2px; }
+table.arlista td select { padding: 4px; font-size: 14px; }
+table.arlista td input:disabled { color: #b0b4ba; }
+table.arlista input.egyedi { background: var(--sarga-halvany) !important; }
+table.arlista tr.vevo-elso td { border-top: 2px solid #cfd3d9; }
+table.arlista tr.elavult td:nth-child(10) { background: var(--sarga-halvany); }
+table.arlista tr.mentve-sor td { background: #cfe6d8; transition: background 0.3s; }
+button.mini { border: none; background: none; cursor: pointer; font-size: 16px; color: var(--szoveg-halvany); padding: 0 3px; }
+button.mini:hover { color: var(--zold-sotet); }
+button.mini.torol:hover { color: var(--piros); }
+.figy { color: var(--sarga-sotet); font-size: 18px; cursor: help; }
