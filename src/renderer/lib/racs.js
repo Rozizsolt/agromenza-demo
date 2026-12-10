@@ -6,14 +6,15 @@ import { esc, parseSzam, uzenet } from './seged.js';
 
 const fmt = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 });
 
-export function racs({ el, sorok, oszlopok, ertek, ment, info, sorFejlec = '', uresFelirat = '' }) {
+// osztaly(sorId, oszlopId): extra CSS osztály a cellára; helyettes(sorId, oszlopId): a cella szürke súgószövege (üres cellánál).
+export function racs({ el, sorok, oszlopok, ertek, ment, info, osztaly, helyettes, sorFejlec = '', uresFelirat = '' }) {
   el.innerHTML = `<div class="racs-keret"><table class="racs"><thead><tr><th>${esc(sorFejlec)}</th>
     ${oszlopok.map((o) => `<th>${esc(o.nev)}</th>`).join('')}</tr></thead><tbody>
     ${sorok.map((s, si) => `<tr><th>${esc(s.nev)}</th>${oszlopok.map((o, oi) => {
       const v = ertek(s.id, o.id);
       const t = info ? info(s.id, o.id) : '';
       return `<td><input data-s="${si}" data-o="${oi}" value="${v == null ? '' : fmt.format(v)}" title="${esc(t || '')}"
-        class="${v == null ? 'ures' : ''}" placeholder="${esc(uresFelirat)}" /></td>`;
+        class="${v == null ? 'ures' : ''} ${osztaly ? osztaly(s.id, o.id) || '' : ''}" placeholder="${esc(helyettes ? helyettes(s.id, o.id) ?? uresFelirat : uresFelirat)}" /></td>`;
     }).join('')}</tr>`).join('')}
     </tbody></table></div>`;
 

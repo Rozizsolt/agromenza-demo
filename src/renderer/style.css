@@ -221,3 +221,35 @@ button.mini.torol:hover { color: var(--piros); }
 .figy { color: var(--sarga-sotet); font-size: 17px; cursor: help; margin-right: 2px; }
 details.kartya summary { cursor: pointer; }
 table.szabaly-tabla { width: auto; }
+
+/* Árak érvényessége, ártörténet */
+.ervenyesseg { border-left: 4px solid var(--sarga); }
+.ervenyesseg .pipa { flex-direction: row; align-items: center; gap: 6px; font-weight: 400; color: var(--szoveg); font-size: 16px; }
+.ervenyesseg .figyelem { margin: 10px 0 0; background: var(--sarga-halvany); padding: 8px 12px; border-radius: 4px; }
+table.racs input.tervezett, table.arlista input.tervezett { box-shadow: inset 3px 0 0 var(--sarga); }
+.no { color: var(--piros); }
+.csokken { color: var(--zold-sotet); }
+.artortenet-grafikon { background: #fff; border: 1px solid var(--vonal); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+.artortenet-grafikon .jelmagyarazat { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; margin: 4px 0 8px; }
+.artortenet-grafikon .jelmagyarazat span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+  background: var(--szin); vertical-align: middle; margin-right: 6px; }
+
+/* Csoportosított menü */
+#menu li.csoport > ul { list-style: none; margin: 0; padding: 0; display: none; }
+#menu li.csoport.nyitva > ul { display: block; }
+#menu button.csoport-fej { display: flex; justify-content: space-between; align-items: center; }
+#menu button.csoport-fej .nyil { font-size: 13px; color: var(--szoveg-halvany); transition: transform 0.15s; }
+#menu li.csoport.nyitva > button.csoport-fej .nyil { transform: rotate(90deg); }
+#menu button.alpont { padding: 9px 22px 9px 50px; font-weight: 400; font-size: 15px; }
+#menu button.alpont.active { font-weight: 600; }
+#sidebar { overflow-y: auto; }
+
+/* Kezdőlap nagy gombjai */
+.nagy-gombok { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 20px 0 26px; }
+.nagy-gomb { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--vonal); border-top: 5px solid var(--sarga); border-radius: 8px; padding: 20px 22px;
+  font: inherit; color: var(--szoveg); box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.nagy-gomb:hover { background: var(--sarga-halvany); border-top-color: var(--zold); }
+.nagy-gomb .ikon { font-size: 32px; line-height: 1; }
+.nagy-gomb .cim { font-family: Oswald, Arial, sans-serif; font-size: 23px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: var(--zold-sotet); }
+.nagy-gomb .leiras { font-size: 14px; color: var(--szoveg-halvany); }

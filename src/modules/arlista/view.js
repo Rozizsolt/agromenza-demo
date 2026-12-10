@@ -84,6 +84,7 @@ export async function render(el, api) {
       : s.kmTabla != null ? 'A Távolságok táblából. Ha átírja, a táblába mentődik.' : 'Nincs a Távolságok táblában: írja be.';
     const alapCim = s.alapar_kezi != null ? `Kézi alapár ennél a sornál${s.alaparGyari != null ? ` (gyári ár: ${szamTxt(s.alaparGyari)})` : ''}. Törölje a gyári árhoz.`
       : s.alaparGyari != null ? 'A Gyári árak táblából.' : '';
+    const alapCimTerv = alapCim + (s.alaparTerv ? `\nElőre felvitt gyári ár (${s.alaparTerv.tol} naptól): ${szamTxt(s.alaparTerv.ertek)} Ft/t` : '');
     const szallCim = (s.szallitas_kezi != null ? `Kézi érték. A program szerint: ${s.szallitasSzamolt != null ? szamTxt(s.szallitasSzamolt) : 'nem számolható'} (${s.szallitasMagyarazat}). Törölje, ha a számoltat kéri.`
       : s.szallitasMagyarazat) + (s.import?.szallitas != null ? `\nRobi fájljában: ${szamTxt(s.import.szallitas)}` : '');
     const vegCim = s.vegleges_kezi != null ? `Kézi végleges ár. Számolt: ${szamTxt(s.szamlazasi)}. Törölje, ha a számoltat kéri.` : 'Egyezik a számlázási árral.';
@@ -96,7 +97,7 @@ export async function render(el, api) {
       <td><select data-m="termek_id">${opciok(adat.termekek, s.termek_id)}</select></td>
       <td><select data-m="telephely_id">${opciok(adat.telephelyek, s.telephely_id)}</select></td>
       ${szamCella('km', s.km, { kezi: s.km_kezi != null, cim: kmCim, osztaly: 'rovid' })}
-      ${szamCella('alapar', s.alapar, { kezi: s.alapar_kezi != null, cim: alapCim })}
+      ${szamCella('alapar', s.alapar, { kezi: s.alapar_kezi != null, cim: alapCimTerv, osztaly: s.alaparTerv && s.alapar_kezi == null ? 'tervezett' : '' })}
       ${szamCella('arres', s.arres)}
       <td><select data-m="fuvar_mod">${modOpciok(s.fuvar_mod)}</select></td>
       ${szovegCella('fuvarozo', s.fuvarozo)}

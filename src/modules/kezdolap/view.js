@@ -1,10 +1,21 @@
 import { esc, ft } from '../../renderer/lib/seged.js';
 
+// A leggyakrabban használt funkciók nagy gombként (a többi a bal oldali menüben, csoportosítva).
+// Ha Robi mást használ gyakrabban, elég ezt a listát átírni.
+const NAGY_GOMBOK = [
+  { modul: 'arajanlat', ikon: '🧾', cim: 'Új árajánlat', leiras: 'Ügyfél, termék, tonna: a program kiszámolja, honnan a legolcsóbb.' },
+  { modul: 'arlista', ikon: '📋', cim: 'Árlista', leiras: 'Megrendelőnkénti árak, végleges számlázási ár.' },
+  { modul: 'arak', ikon: '💰', cim: 'Gyári árak', leiras: 'Árak átírása, áremelés előre felvitele.' },
+  { modul: 'rendelesek', ikon: '📦', cim: 'Rendelések', leiras: 'Jövő heti rendelések felvétele.' },
+];
+
 export async function render(el, api) {
   const o = await api.adat('kezdolap', 'osszefoglalo');
   const info = await api.info();
   el.innerHTML = `
     <h1>Üdvözöljük az AgroMenza programban!</h1>
+    <div class="nagy-gombok">${NAGY_GOMBOK.map((g) => `<button class="nagy-gomb" data-modul="${g.modul}">
+      <span class="ikon">${g.ikon}</span><span class="cim">${esc(g.cim)}</span><span class="leiras">${esc(g.leiras)}</span></button>`).join('')}</div>
     <div class="csempek">
       <div class="csempe"><div class="szam">${o.ugyfelek}</div>ügyfél</div>
       <div class="csempe"><div class="szam">${o.telephelyek}</div>telephely</div>
@@ -24,4 +35,8 @@ export async function render(el, api) {
       ${o.legutobbiak.map((a) => `<tr><td>${esc(a.szam)}</td><td>${esc(a.datum)}</td><td>${esc(a.ugyfel || '–')}</td><td>${ft(a.osszesen)}</td></tr>`).join('')}</table>` : ''}
     <p class="muted" style="margin-top:28px">Az adatok helye (ezt a fájlt érdemes rendszeresen menteni):<br>${esc(o.adatbazis)}<br>Verzió: ${esc(info.version)}</p>
   `;
+  el.querySelector('.nagy-gombok').addEventListener('click', (e) => {
+    const g = e.target.closest('[data-modul]');
+    if (g) document.dispatchEvent(new CustomEvent('agromenza:megnyit', { detail: g.dataset.modul }));
+  });
 }
