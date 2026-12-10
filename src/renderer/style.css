@@ -185,3 +185,39 @@ td:first-child { white-space: nowrap; }
 .stat-lista .ertek { white-space: nowrap; }
 .stat-lista .ertek .muted { font-size: 13px; }
 .stat-lista .sav div { height: 14px; border-radius: 2px; }
+
+/* Árlista (telephelyes) */
+.jobb { text-align: right; }
+.kis { font-size: 13px; }
+.arlista-eszkozok { margin: 8px 0; }
+.arlista-eszkozok input, .arlista-eszkozok select { padding: 7px 10px; font-size: 15px; }
+.arlista-eszkozok select { max-width: 190px; }
+.arlista-eszkozok .btn { padding: 7px 16px; }
+.arlista-eszkozok .pipa { flex-direction: row; align-items: center; gap: 6px; font-weight: 400; color: var(--szoveg); }
+.arlista-keret { overflow: auto; max-height: calc(100vh - 290px); border: 1px solid var(--vonal); margin-top: 6px; }
+table.arlista th { position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 12.5px; padding: 5px 4px; line-height: 1.2; }
+table.arlista td { padding: 1px 1px; font-size: 13.5px; border-bottom: 1px solid #eef0f2; }
+table.arlista td.jelzes { width: 18px; padding: 0 2px; text-align: center; }
+table.arlista tr.uj-vevo td { border-top: 2px solid #cfd3d9; }
+table.arlista input, table.arlista select { font-size: 13.5px; padding: 3px 4px; border-color: transparent; background: transparent; }
+table.arlista input:hover, table.arlista select:hover { border-color: #c7cbd1; }
+table.arlista input:focus, table.arlista select:focus { border-color: var(--sarga); background: #fff; }
+table.arlista input.szoveg { width: 92px; }
+table.arlista input.szeles { width: 160px; }
+table.arlista input.szam { width: 66px; text-align: right; }
+table.arlista input.rovid { width: 48px; }
+table.arlista input.halvany { color: #a7acb3; }
+table.arlista input.kezi, .kezi-minta { background: var(--sarga-halvany) !important; box-shadow: inset 0 0 0 1px var(--sarga); }
+table.arlista input.vegleges { font-weight: 700; color: var(--zold-sotet); }
+table.arlista select { width: 122px; }
+table.arlista select[data-m="fuvar_mod"] { width: 98px; }
+table.arlista td.szamolt { color: var(--szoveg-halvany); padding-right: 8px; white-space: nowrap; }
+table.arlista tr.minta td { background: #f7f8fa; }
+table.arlista tr.mentve-sor td { background: #cfe6d8; transition: background 0.3s; }
+.kezi-minta { padding: 0 4px; border-radius: 3px; }
+button.mini { border: none; background: none; cursor: pointer; font-size: 15px; color: var(--szoveg-halvany); padding: 0 3px; }
+button.mini:hover { color: var(--zold-sotet); }
+button.mini.torol:hover { color: var(--piros); }
+.figy { color: var(--sarga-sotet); font-size: 17px; cursor: help; margin-right: 2px; }
+details.kartya summary { cursor: pointer; }
+table.szabaly-tabla { width: auto; }
