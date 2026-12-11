@@ -3,6 +3,7 @@
 :root {
   --sarga: #e4c33e;
   --sarga-sotet: #c9a925;
+  --sarga-szoveg: #b8991c; /* fehér háttéren olvasható sárga (feliratokhoz) */
   --sarga-halvany: #fbf5dc;
   --zold: #3d825d;
   --zold-sotet: #2f6a4a;
@@ -28,7 +29,7 @@ body {
 
 /* Oldalsáv */
 #sidebar {
-  width: 250px;
+  width: 232px;
   background: #fff;
   border-right: 1px solid var(--vonal);
   display: flex;
@@ -37,7 +38,7 @@ body {
 }
 .brand { padding: 0 22px 22px; border-bottom: 1px solid var(--vonal); margin-bottom: 10px; }
 .wordmark { font-size: 32px; line-height: 1; letter-spacing: -0.5px; }
-.wordmark .agro { color: var(--sarga); font-weight: 700; }
+.wordmark .agro { color: var(--sarga-szoveg); font-weight: 700; }
 .wordmark .menza { color: var(--zold); font-weight: 400; }
 .alcim { font-family: Oswald, Arial, sans-serif; text-transform: uppercase; font-size: 13px; letter-spacing: 1.5px;
   color: var(--szoveg-halvany); margin-top: 6px; }
@@ -45,7 +46,7 @@ body {
 #menu button {
   width: 100%;
   text-align: left;
-  padding: 13px 22px 13px 18px;
+  padding: 10px 20px 10px 18px;
   font: 600 16px "Open Sans", Arial, sans-serif;
   color: var(--szoveg);
   background: none;
@@ -57,7 +58,7 @@ body {
 #menu button.active { border-left-color: var(--sarga); background: var(--zold-halvany); color: var(--zold-sotet); }
 .sidebar-lab { padding: 14px 22px 0; font-size: 13px; color: var(--szoveg-halvany); border-top: 1px solid var(--vonal); }
 
-#content { flex: 1; padding: 30px 40px; overflow: auto; }
+#content { flex: 1; padding: 26px 32px; overflow: auto; }
 
 /* Címsorok */
 h1, h2 { font-family: Oswald, Arial, sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: var(--szoveg); }
@@ -101,7 +102,7 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-w
 .gombok .btn { margin-right: 4px; }
 
 table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { padding: 10px 12px; border-bottom: 1px solid var(--vonal); text-align: left; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--vonal); text-align: left; }
 th { background: #f0f1f3; font-weight: 600; font-size: 15px; color: var(--szoveg); }
 .muted { color: var(--szoveg-halvany); }
 .kartya { background: #fff; border: 1px solid var(--vonal); border-radius: 6px; padding: 16px 20px; margin: 14px 0; }
@@ -128,7 +129,8 @@ table.belso { font-size: 15px; }
 /* Heti fuvartervezés, rendelések */
 .het-valto { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 8px 0 4px; }
 .het-cim { font-family: Oswald, Arial, sans-serif; font-size: 22px; color: var(--zold-sotet); }
-tr.kiosztatlan { background: var(--sarga-halvany); }
+tr.kiosztatlan td:first-child { box-shadow: inset 4px 0 0 var(--sarga); }
+tr.kiosztatlan select { border-color: var(--sarga-sotet); background: var(--sarga-halvany); }
 .cimke.szurke { background: var(--szurke); }
 
 /* Rendezhető fejléc */
@@ -171,6 +173,9 @@ table.szerk input:focus { border-color: var(--sarga); background: #fff; }
   border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.2); z-index: 10; max-width: 520px; }
 .toast.hiba { background: var(--piros); }
 td:first-child { white-space: nowrap; }
+table:not(.arlista):not(.racs) tbody tr:hover > td { background: #faf8ee; }
+input[type=checkbox] { accent-color: var(--zold); width: 18px; height: 18px; }
+:focus-visible { outline: 2px solid var(--zold); outline-offset: 1px; }
 
 /* Statisztika */
 .szegmens { display: inline-flex; border: 1px solid #c7cbd1; border-radius: 4px; overflow: hidden; background: #fff; }
@@ -240,9 +245,15 @@ table.racs input.tervezett, table.arlista input.tervezett { box-shadow: inset 3p
 #menu button.csoport-fej { display: flex; justify-content: space-between; align-items: center; }
 #menu button.csoport-fej .nyil { font-size: 13px; color: var(--szoveg-halvany); transition: transform 0.15s; }
 #menu li.csoport.nyitva > button.csoport-fej .nyil { transform: rotate(90deg); }
-#menu button.alpont { padding: 9px 22px 9px 50px; font-weight: 400; font-size: 15px; }
+#menu button.alpont { padding: 7px 20px 7px 46px; font-weight: 400; font-size: 15px; }
 #menu button.alpont.active { font-weight: 600; }
-#sidebar { overflow-y: auto; }
+#sidebar { overflow: hidden; }
+#menu { overflow-y: auto; min-height: 0; }
+#menu-alul { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--vonal); }
+#menu-alul button { width: 100%; text-align: left; padding: 10px 22px 10px 18px; font: 600 16px "Open Sans", Arial, sans-serif;
+  color: var(--szoveg); background: none; border: none; border-left: 4px solid transparent; cursor: pointer; }
+#menu-alul button:hover { background: var(--sarga-halvany); }
+#menu-alul button.active { border-left-color: var(--sarga); background: var(--zold-halvany); color: var(--zold-sotet); }
 
 /* Kezdőlap nagy gombjai */
 .nagy-gombok { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 20px 0 26px; }

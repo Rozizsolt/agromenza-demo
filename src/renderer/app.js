@@ -22,7 +22,7 @@ async function openModule(mod) {
   const btn = gombok.get(mod.id);
   btn?.classList.add('active');
   // a modul csoportja legyen nyitva
-  if (mod.csoport && !nyitott.has(mod.csoport)) { nyitott.add(mod.csoport); nyitottMent(); csoportAllapot(); }
+  if (mod.csoport && !(nyitott.size === 1 && nyitott.has(mod.csoport))) { nyitott.clear(); nyitott.add(mod.csoport); nyitottMent(); csoportAllapot(); }
   content.innerHTML = '';
   content.scrollTop = 0;
   try {
@@ -70,14 +70,15 @@ for (const cs of CSOPORTOK) {
   li.dataset.csoport = cs.id;
   li.innerHTML = `<button class="csoport-fej" type="button"><span>${cs.icon}  ${cs.nev}</span><span class="nyil">▸</span></button><ul></ul>`;
   li.querySelector('.csoport-fej').onclick = () => {
-    if (nyitott.has(cs.id)) nyitott.delete(cs.id); else nyitott.add(cs.id);
+    // egyszerre csak egy csoport legyen nyitva, így minden menüpont ráfér a képernyőre
+    if (nyitott.has(cs.id)) nyitott.delete(cs.id); else { nyitott.clear(); nyitott.add(cs.id); }
     nyitottMent();
     csoportAllapot();
   };
   tagok.forEach((m) => li.querySelector('ul').appendChild(modulGomb(m, true)));
   menu.appendChild(li);
 }
-onallo.filter((m) => (m.order ?? 100) >= 50).forEach((m) => menu.appendChild(modulGomb(m)));
+onallo.filter((m) => (m.order ?? 100) >= 50).forEach((m) => document.getElementById('menu-alul').appendChild(modulGomb(m)));
 csoportAllapot();
 
 if (modules.length) openModule(modules[0]);
