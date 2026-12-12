@@ -41,6 +41,7 @@ export async function render(el, api) {
       <p class="muted">A Heti fuvartervezés „Automatikus kiosztás” gombja ezt használja. A kiosztás soronként kézzel mindig átállítható.</p>
       <label><input type="radio" name="mod" value="egyenlo" ${k.mod === 'egyenlo' ? 'checked' : ''} /> <strong>Egyenlő tonna</strong> – a tonnák egyenletesen oszlanak el a fuvarozók között</label><br>
       <label><input type="radio" name="mod" value="telephely" ${k.mod === 'telephely' ? 'checked' : ''} /> <strong>Telephely szerint fix fuvarozó</strong> – minden gyárhoz egy fuvarozó tartozik</label><br>
+      <label><input type="radio" name="mod" value="gyar_csomagolas" ${k.mod === 'gyar_csomagolas' ? 'checked' : ''} /> <strong>Gyár + csomagolás szerint fix fuvarozó</strong> – pl. Szabadegyháza hurkázva az 1. fuvarozóé, Szabadegyháza ömlesztve a 2.-é (így készülnek a heti fuvarterv fájlok)</label><br>
       <label><input type="radio" name="mod" value="arany" ${k.mod === 'arany' ? 'checked' : ''} /> <strong>Fix arány</strong> – a tonnák a megadott százalékok szerint oszlanak el</label>
 
       <div id="telephelyBlokk" style="margin-top:12px">
@@ -48,6 +49,14 @@ export async function render(el, api) {
         ${telephelyek.map((t) => `<tr><td>${esc(t.nev)}</td><td><select data-tel="${t.id}"><option value="">– nincs megadva (egyenlő tonna) –</option>
           ${fuvarozok.map((f) => `<option value="${f.id}" ${Number(k.telephelyFuvarozo[t.id]) === f.id ? 'selected' : ''}>${esc(f.nev)}</option>`).join('')}
         </select></td></tr>`).join('')}</tbody></table>
+      </div>
+
+      <div id="gyarCsomBlokk" style="margin-top:12px">
+        <table class="szerk"><thead><tr><th>Telephely</th><th>Hurkázva</th><th>Ömlesztve</th></tr></thead><tbody>
+        ${telephelyek.map((t) => `<tr><td>${esc(t.nev)}</td>${['hurkazva', 'omlesztve'].map((cs) => `<td><select data-gycs="${t.id}:${cs}"><option value="">– nincs megadva (egyenlő tonna) –</option>
+          ${fuvarozok.map((f) => `<option value="${f.id}" ${Number(k.gyarCsomagolasFuvarozo?.[t.id + ':' + cs]) === f.id ? 'selected' : ''}>${esc(f.nev)}</option>`).join('')}
+        </select></td>`).join('')}</tr>`).join('')}</tbody></table>
+        <p class="muted">Ha egy rendelésnél nincs megadva a csomagolás, a program a legkevesebb tonnát kapó fuvarozóhoz teszi.</p>
       </div>
 
       <div id="aranyBlokk" style="margin-top:12px">
@@ -64,6 +73,7 @@ export async function render(el, api) {
 
   const lathato = () => {
     $('#telephelyBlokk').style.display = mod() === 'telephely' ? '' : 'none';
+    $('#gyarCsomBlokk').style.display = mod() === 'gyar_csomagolas' ? '' : 'none';
     $('#aranyBlokk').style.display = mod() === 'arany' ? '' : 'none';
     const ossz = [...el.querySelectorAll('[data-arany]')].reduce((s, i) => s + (parseSzam(i.value) || 0), 0);
     $('#aranyOssz').textContent = `Összesen: ${ossz} %` + (ossz === 100 ? '' : ' (nem muszáj 100, az arányokat egymáshoz viszonyítja)');
@@ -74,7 +84,8 @@ export async function render(el, api) {
 
   $('#ment').onclick = async () => {
     try {
-      const telephelyFuvarozo = {}, arany = {};
+      const telephelyFuvarozo = {}, arany = {}, gyarCsomagolasFuvarozo = {};
+      el.querySelectorAll('[data-gycs]').forEach((s) => { if (s.value) gyarCsomagolasFuvarozo[s.dataset.gycs] = Number(s.value); });
       el.querySelectorAll('[data-tel]').forEach((s) => { if (s.value) telephelyFuvarozo[s.dataset.tel] = Number(s.value); });
       el.querySelectorAll('[data-arany]').forEach((i) => {
         const n = parseSzam(i.value);
@@ -82,7 +93,7 @@ export async function render(el, api) {
         arany[i.dataset.arany] = n;
       });
       await api.adat('beallitasok', 'szabalyokMent', {
-        ajanlatErvenyesNap: parseSzam($('#ervenyes').value), kiosztas: { mod: mod(), telephelyFuvarozo, arany },
+        ajanlatErvenyesNap: parseSzam($('#ervenyes').value), kiosztas: { mod: mod(), telephelyFuvarozo, arany, gyarCsomagolasFuvarozo },
       });
       uzenet('Mentve.');
     } catch (e) { uzenet(e.message, true); }

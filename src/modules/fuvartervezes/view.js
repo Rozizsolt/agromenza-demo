@@ -3,6 +3,8 @@ import { het, jovoHet, eltol, datumbol, datumNappal } from '../../renderer/lib/h
 import { szerkesztoLista, muveletekModulbol } from '../../renderer/lib/lista.js';
 
 // Péntekenként: a jövő heti rendelések kiosztása a fuvarozóknak, majd Excel.
+const CSOMAG = { hurkazva: 'hurkázva', omlesztve: 'ömlesztve' };
+
 export async function render(el, api) {
   let aktHet = jovoHet();
   const leiras = await api.adat('rendelesek', 'szabalyLeiras');
@@ -22,8 +24,9 @@ export async function render(el, api) {
       <button class="btn secondary" id="torles">Kiosztás törlése</button>
       <button class="btn" id="excel">Excel a fuvarozóknak</button>
     </div>
+    <p id="kodFigyelmeztetes"></p>
     <p class="muted">${esc(leiras)} A fuvarozót soronként kézzel is át lehet állítani.</p>
-    <table><thead><tr><th>Szállítás napja</th><th>Ügyfél</th><th>Település</th><th>Termék</th><th>Tonna</th><th>Telephely</th><th>Fuvarozó</th></tr></thead>
+    <table><thead><tr><th>Szállítás napja</th><th>Ügyfél</th><th>Település</th><th>Termék</th><th>Tonna, csomagolás</th><th>Telephely</th><th>Fuvarozó</th><th>Gyári kód (járatszám)</th></tr></thead>
     <tbody id="lista"></tbody></table>
     <h2>Fuvarozók</h2>
     <div id="fuvarozok"></div>`;
@@ -43,16 +46,40 @@ export async function render(el, api) {
       + fuvarozok.map((f) => csempe(f.nev, sorok.filter((r) => r.fuvarozo_id === f.id))).join('')
       + (sorok.some((r) => !r.fuvarozo_id) ? csempe('nincs kiosztva', sorok.filter((r) => !r.fuvarozo_id)) : '');
 
-    $('#lista').innerHTML = sorok.length ? sorok.map((r) => `<tr class="${r.fuvarozo_id ? '' : 'kiosztatlan'}">
+    // Aznapi, még kódot nem kapott gyári kódok a kézi párosításhoz
+    const kodok = (await api.adat('gyarikodok', 'lista', { tol: aktHet.tol, ig: aktHet.ig }));
+    const szabadKodok = kodok.filter((k) => !k.rendeles_id);
+    const kodOpcio = (r) => {
+      const aznapi = szabadKodok.filter((k) => k.nap === r.szallitas_datum);
+      const sajat = (k) => String(k.gyar).toLowerCase() === String(r.telephely_nev || '').toLowerCase();
+      return aznapi.sort((a, b) => Number(sajat(b)) - Number(sajat(a)))
+        .map((k) => `<option value="${k.id}">${sajat(k) ? '' : '(' + esc(k.gyar) + ') '}${esc(k.kod)} – ${szam(k.mennyiseg_kg / 1000)} t${k.termek_kod ? ' ' + esc(k.termek_kod) : ''}</option>`).join('');
+    };
+    const kodNelkul = sorok.filter((r) => !r.jarat_szam).length;
+    $('#kodFigyelmeztetes').innerHTML = (kodNelkul || szabadKodok.length)
+      ? `<span style="color:var(--piros)">Gyári kód: ${kodNelkul} fuvarnak még nincs kódja, ${szabadKodok.length} kód nincs fuvarhoz rendelve.</span> A kódokat a „Gyári kódok” menüben lehet beilleszteni.` : '';
+    $('#lista').innerHTML = sorok.length ? sorok.map((r) => `<tr class="${r.fuvarozo_id ? '' : 'kiosztatlan'} ${r.jarat_szam ? '' : 'piros'}">
         <td>${esc(datumNappal(r.szallitas_datum))}</td><td>${esc(r.ugyfel || '–')}</td><td>${esc(r.cel_telepules)}</td>
-        <td>${esc(r.termek_nev)}</td><td>${szam(r.tonna)} t</td><td>${esc(r.telephely_nev || '–')}</td>
+        <td>${esc(r.termek_nev)}</td><td>${szam(r.tonna)} t<br><span class="muted">${esc(CSOMAG[r.csomagolas] || 'csomagolás nincs megadva')}</span></td><td>${esc(r.telephely_nev || '–')}</td>
         <td><select data-id="${r.id}"><option value="">– nincs kiosztva –</option>
           ${fuvarozok.map((f) => `<option value="${f.id}" ${f.id === r.fuvarozo_id ? 'selected' : ''}>${esc(f.nev)}</option>`).join('')}
-        </select></td></tr>`).join('')
-      : '<tr><td colspan="7" class="muted">Erre a hétre nincs rendelés. A „Rendelések” menüben lehet felvenni.</td></tr>';
+        </select></td>
+        <td>${r.jarat_szam ? `<strong>${esc(r.jarat_szam)}</strong> <button class="btn kicsi secondary" data-lev="${r.kod_id}">Leválaszt</button>`
+          : `<select data-kod="${r.id}"><option value="">– nincs kód –</option>${kodOpcio(r)}</select>`}</td></tr>`).join('')
+      : '<tr><td colspan="8" class="muted">Erre a hétre nincs rendelés. A „Rendelések” menüben lehet felvenni.</td></tr>';
   }
 
+  $('#lista').addEventListener('click', async (e) => {
+    if (!e.target.dataset.lev) return;
+    await api.adat('gyarikodok', 'parosit', Number(e.target.dataset.lev), null);
+    frissit();
+  });
   $('#lista').addEventListener('change', async (e) => {
+    if (e.target.dataset.kod) {
+      if (!e.target.value) return;
+      try { await api.adat('gyarikodok', 'parosit', Number(e.target.value), Number(e.target.dataset.kod)); } catch (x) { uzenet(x.message, true); }
+      return frissit();
+    }
     if (!e.target.dataset.id) return;
     await api.adat('rendelesek', 'fuvarozoBeallit', Number(e.target.dataset.id), Number(e.target.value) || null);
     frissit();

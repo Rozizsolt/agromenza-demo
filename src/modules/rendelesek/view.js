@@ -3,6 +3,7 @@ import { kereso } from '../../renderer/lib/kereso.js';
 import { rendez, rendezhetoFejlec, rendezesBetolt } from '../../renderer/lib/rendezes.js';
 import { jovoHet, ezAHet, hetJelzo, datumNappal, maStr } from '../../renderer/lib/het.js';
 
+const CSOMAG = { hurkazva: 'hurkázva', omlesztve: 'ömlesztve' };
 const JELZO = { jovo: '<span class="cimke">jövő hét</span>', ez: '<span class="cimke szurke">ez a hét</span>' };
 
 export async function render(el, api) {
@@ -16,7 +17,8 @@ export async function render(el, api) {
       <label>Szállítás napja <input id="datum" type="date" value="${jh.tol}" /></label>
       <label style="min-width:300px">Ügyfél <div id="ugyfelKereso"></div></label>
       <label style="min-width:300px">Termék <div id="termekKereso"></div></label>
-      <label>Tonna <input id="tonna" placeholder="pl. 25" style="width:100px" /></label>
+      <label>Tonna <input id="tonna" placeholder="pl. 23" style="width:100px" /></label>
+      <label>Csomagolás <select id="csomagolas"><option value="">–</option><option value="hurkazva">hurkázva (23 t)</option><option value="omlesztve">ömlesztve (25 t)</option></select></label>
       <label style="min-width:280px">Telephely <select id="telephely"><option value="">– előbb ügyfél és termék –</option></select></label>
       <label style="flex:1;min-width:200px">Megjegyzés <input id="megjegyzes" /></label>
       <button class="btn" id="felvesz">Rendelés felvétele</button>
@@ -61,6 +63,7 @@ export async function render(el, api) {
         termekId: Number($('#termek').value) || null,
         tonna: Number.isNaN(tonna) ? null : tonna,
         telephelyId: Number($('#telephely').value) || null,
+        csomagolas: $('#csomagolas').value || null,
         megjegyzes: $('#megjegyzes').value.trim(),
         rogzitve: $('#rogzitve').value,
       });
@@ -80,7 +83,9 @@ export async function render(el, api) {
     { cim: 'Település', kulcs: 'cel_telepules', tipus: 'szoveg' },
     { cim: 'Termék', kulcs: 'termek_nev', tipus: 'szoveg' },
     { cim: 'Tonna', kulcs: 'tonna', tipus: 'szam' },
+    { cim: 'Csomagolás', kulcs: 'csomagolas', tipus: 'szoveg' },
     { cim: 'Telephely', kulcs: 'telephely_nev', tipus: 'szoveg' },
+    { cim: 'Járatszám', kulcs: 'jarat_szam', tipus: 'szoveg' },
     { cim: 'Fuvarozó', kulcs: 'fuvarozo', tipus: 'szoveg' },
     { cim: '' },
   ], allapot, () => rajzol(), { api, mentesKulcs: 'rendelesek' });
@@ -91,10 +96,11 @@ export async function render(el, api) {
         <td>${esc(x.rogzitve || '–')}</td>
         <td>${esc(datumNappal(x.szallitas_datum))} ${JELZO[hetJelzo(x.szallitas_datum)] || ''}</td>
         <td>${esc(x.ugyfel || '–')}</td><td>${esc(x.cel_telepules)}</td><td>${esc(x.termek_nev)}</td>
-        <td>${szam(x.tonna)} t</td><td>${esc(x.telephely_nev || '–')}</td>
+        <td>${szam(x.tonna)} t</td><td>${esc(CSOMAG[x.csomagolas] || '–')}</td><td>${esc(x.telephely_nev || '–')}</td>
+        <td>${x.jarat_szam ? esc(x.jarat_szam) : '<span class="muted">–</span>'}</td>
         <td>${x.fuvarozo ? esc(x.fuvarozo) : '<span class="muted">nincs kiosztva</span>'}</td>
         <td><button class="btn kicsi secondary" data-torol="${x.id}">Törlés</button></td></tr>`).join('')
-      : '<tr><td colspan="9" class="muted">Ebben az időszakban nincs rendelés.</td></tr>';
+      : '<tr><td colspan="11" class="muted">Ebben az időszakban nincs rendelés.</td></tr>';
     const t = sorok.reduce((s, x) => s + Number(x.tonna), 0);
     $('#osszeg').textContent = `${sorok.length} rendelés, összesen ${szam(t)} t`;
   }
