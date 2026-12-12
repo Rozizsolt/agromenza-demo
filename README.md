@@ -1,4 +1,4 @@
-# AgroMenza Robi – webes demó
+# AgroMenza – webes demó
 
 Kizárólag KITALÁLT adatokkal működő bemutató változat. A módosítások csak a látogató saját böngészőjében tárolódnak. Valódi ügyfél- vagy áradat nincs benne.
 

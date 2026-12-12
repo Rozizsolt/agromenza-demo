@@ -10,7 +10,7 @@ const CSOPORTOK = [
   { id: 'arak', nev: 'Árak és törzsadatok', icon: '💰' },
   { id: 'elemzes', nev: 'Elemzés', icon: '📊' },
 ];
-const NYITOTT_KULCS = 'agromenza-robi:menu-nyitott';
+const NYITOTT_KULCS = 'agromenza:menu-nyitott';
 const nyitott = new Set(JSON.parse(localStorage.getItem(NYITOTT_KULCS) || '[]'));
 const nyitottMent = () => localStorage.setItem(NYITOTT_KULCS, JSON.stringify([...nyitott]));
 
