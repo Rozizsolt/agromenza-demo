@@ -3,7 +3,6 @@ import { het, jovoHet, eltol, datumbol, datumNappal } from '../../renderer/lib/h
 
 const CSOMAG = { hurkazva: 'hurkázva', omlesztve: 'ömlesztve' };
 const ALLAPOT = { uj: 'új', mar_van: 'már mentve volt', ismetlodik: 'többször szerepel' };
-const PAROS = { pontos: 'pontos egyezés', kozelito: 'közelítő (mennyiség eltér)', kezi: 'kézzel' };
 
 // A gyár e-mailjében érkező rakodási kódok (járatszámok): beillesztés, előnézet, mentés, párosítás a fuvarokkal.
 export async function render(el, api) {
@@ -12,10 +11,10 @@ export async function render(el, api) {
     <h1>Gyári rakodási kódok</h1>
     <h2>Kódok beillesztése</h2>
     <div class="kartya">
-      <p class="muted">Másolja be ide a gyár e-mailjét (elég a kódos rész, de az egész levél is jó). Mentés előtt előnézetet mutat, a már mentett kódokat kihagyja.</p>
+      <p class="muted">Másolja be ide a gyár e-mailjét (elég a kódos rész, de az egész levél is jó). Mentés előtt előnézetet mutat, a már mentett kódokat kihagyja. A kódot a fuvaroknál (Heti fuvartervezés), vagy itt a lista alatt kell kiválasztani; a program csak ellenőriz.</p>
       <textarea id="szoveg" rows="7" style="width:100%" placeholder="2026.12.07&#10;A.F.  81232407  2026.50  ZC11  Hungrafeed(R) Gold / nedves  25000  KG  FCA  Szabadegyháza ..."></textarea>
       <div class="form"><button class="btn secondary" id="elonezet">Előnézet</button>
-        <button class="btn kiemelt" id="ment" disabled>Mentés és párosítás</button></div>
+        <button class="btn kiemelt" id="ment" disabled>Kódok mentése</button></div>
       <div id="elonezetHely"></div>
     </div>
 
@@ -27,7 +26,6 @@ export async function render(el, api) {
       <button class="btn secondary kicsi" id="jovoHetre">Ugrás a jövő hétre</button>
     </div>
     <div id="osszesito" class="csempek"></div>
-    <div class="form"><button class="btn secondary" id="ujraParosit">Párosítás újra (a még párosítatlanokra)</button></div>
     <table><thead><tr><th>Nap</th><th>Járatszám</th><th>Gyár</th><th>Termék (gyári)</th><th>Mennyiség</th><th>Fuvar (rendelés)</th><th></th></tr></thead>
     <tbody id="lista"></tbody></table>
     <div id="fuvarokKod"></div>
@@ -57,7 +55,7 @@ export async function render(el, api) {
   $('#ment').onclick = async () => {
     try {
       const v = await api.adat('gyarikodok', 'ment', $('#szoveg').value);
-      uzenet(`${v.uj} új kód mentve, ${v.parositva} fuvarhoz automatikusan hozzárendelve.` + (v.marVolt ? ` (${v.marVolt} már megvolt.)` : ''));
+      uzenet(`${v.uj} új kód mentve.` + (v.marVolt ? ` (${v.marVolt} már megvolt.)` : ''));
       $('#szoveg').value = ''; $('#elonezetHely').innerHTML = ''; $('#ment').disabled = true;
       frissit();
     } catch (e) { uzenet(e.message, true); }
@@ -76,21 +74,23 @@ export async function render(el, api) {
     $('#osszesito').innerHTML = csempe('kód összesen', kodok.length) + csempe('párosítva', parosKod.length)
       + csempe('párosítatlan kód', nyitKod.length, true) + csempe('kód nélküli fuvar', nyitFuvar.length, true);
 
-    // aznapi szabad fuvarok a kézi legördülőhöz
-    const szabad = {};
-    for (const nap of new Set(nyitKod.map((k) => k.nap))) szabad[nap] = await api.adat('gyarikodok', 'szabadRendelesek', nap);
-    const opcio = (k) => (szabad[k.nap] || []).map((r) => {
-      const egyezoGyar = String(r.telephely_nev || '').toLowerCase() === String(k.gyar).toLowerCase();
-      return `<option value="${r.id}">${egyezoGyar ? '' : '(másik gyár) '}${esc(r.ugyfel || '–')} – ${esc(r.termek_nev)} – ${szam(r.tonna)} t – ${esc(r.telephely_nev || '–')}</option>`;
-    }).join('');
+    // A hét kód nélküli fuvarai; az aznapiak és az azonos gyárból valók elöl
+    const nyitFuvarLista = nyitFuvar;
+    const opcio = (k) => {
+      const gyar = (r) => String(r.telephely_nev || '').toLowerCase() === String(k.gyar).toLowerCase();
+      const pont = (r) => (r.szallitas_datum === k.nap ? 0 : 2) + (gyar(r) ? 0 : 1);
+      return [...nyitFuvarLista].sort((a, b) => pont(a) - pont(b)).map((r) =>
+        `<option value="${r.id}">${r.szallitas_datum === k.nap ? '' : '(' + esc(r.szallitas_datum) + ') '}${esc(r.ugyfel || '–')} – ${esc(r.termek_nev)} – ${szam(r.tonna)} t – ${esc(r.telephely_nev || '–')}</option>`).join('');
+    };
 
     $('#lista').innerHTML = kodok.length ? kodok.map((k) => `<tr class="${k.rendeles_id ? '' : 'piros'}">
         <td>${esc(datumNappal(k.nap))}</td><td><strong>${esc(k.kod)}</strong></td><td>${esc(k.gyar)}</td>
         <td>${esc(k.termek_kod || '')} ${esc(k.termek_szoveg || '')}</td><td>${szam(k.mennyiseg_kg / 1000)} t</td>
         <td>${k.rendeles_id
           ? `${esc(k.ugyfel || '–')} – ${esc(k.termek_nev)} – ${szam(k.tonna)} t ${k.csomagolas ? `(${CSOMAG[k.csomagolas]})` : ''}
-             <span class="muted">· ${esc(PAROS[k.paros_mod] || '')}</span> <button class="btn kicsi secondary" data-lev="${k.id}">Leválaszt</button>`
-          : `<select data-par="${k.id}"><option value="">– nincs fuvarhoz rendelve –</option>${opcio(k)}</select>`}</td>
+             <button class="btn kicsi secondary" data-lev="${k.id}">Leválaszt</button>`
+          : `<select data-par="${k.id}"><option value="">– válasszon fuvart –</option>${opcio(k)}</select>`}
+          ${k.elteresek.length ? `<div class="figyelmeztetes">⚠ ${k.elteresek.map(esc).join('<br>⚠ ')}</div>` : ''}</td>
         <td><button class="btn kicsi secondary" data-torol="${k.id}">Törlés</button></td></tr>`).join('')
       : '<tr><td colspan="7" class="muted">Erre a hétre nincs mentett kód.</td></tr>';
 
@@ -100,8 +100,12 @@ export async function render(el, api) {
 
   $('#lista').addEventListener('change', async (e) => {
     if (!e.target.dataset.par || !e.target.value) return;
-    try { await api.adat('gyarikodok', 'parosit', Number(e.target.dataset.par), Number(e.target.value)); frissit(); }
-    catch (x) { uzenet(x.message, true); }
+    const kodId = Number(e.target.dataset.par), rendId = Number(e.target.value);
+    try {
+      const el_ = await api.adat('gyarikodok', 'ellenorzes', kodId, rendId);
+      if (el_.length && !confirm('Figyelem, eltérés van:\n\n• ' + el_.join('\n• ') + '\n\nMégis hozzárendeli?')) return frissit();
+      await api.adat('gyarikodok', 'parosit', kodId, rendId); frissit();
+    } catch (x) { uzenet(x.message, true); }
   });
   $('#lista').addEventListener('click', async (e) => {
     const t = e.target.dataset;
@@ -112,11 +116,6 @@ export async function render(el, api) {
   $('#elozo').onclick = () => lep(-7);
   $('#kovetkezo').onclick = () => lep(7);
   $('#jovoHetre').onclick = () => { aktHet = jovoHet(); frissit(); };
-  $('#ujraParosit').onclick = async () => {
-    const n = await api.adat('gyarikodok', 'automatikusParosit');
-    uzenet(n ? `${n} kód hozzárendelve.` : 'Nem találtam új párosítást.');
-    frissit();
-  };
 
   // ---- Termékkódok ----
   async function termekKodok() {
@@ -130,7 +129,7 @@ export async function render(el, api) {
   $('#termekKodok').addEventListener('change', async (e) => {
     if (!e.target.dataset.tk) return;
     await api.adat('gyarikodok', 'termekKodBeallit', e.target.dataset.tk, Number(e.target.value) || null);
-    uzenet('Mentve. A „Párosítás újra” már ezt is figyelembe veszi.');
+    uzenet('Mentve. Az ellenőrzés a terméket is figyeli.');
   });
 
   frissit();

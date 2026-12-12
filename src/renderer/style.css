@@ -271,3 +271,4 @@ tr.piros td:first-child { box-shadow: inset 4px 0 0 var(--piros); }
 tr.piros select { border-color: var(--piros); background: #fff5f4; }
 tr.szurke-sor td { color: #8a8a8a; }
 .cimke.piros { background: #f5c6c1; color: #7a1a12; }
+.figyelmeztetes { margin-top: 4px; padding: 4px 8px; background: #fdecea; border-left: 4px solid var(--piros); color: #7a1a12; font-size: 13px; font-weight: 600; }
