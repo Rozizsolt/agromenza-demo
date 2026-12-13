@@ -20,6 +20,7 @@ export async function render(el, api) {
       modosit: (id, adat) => api.adat('tavolsagok', 'modosit', kulcsok[id], adat),
       torol: (id) => api.adat('tavolsagok', 'torol', kulcsok[id]),
     },
+    api, mentesKulcs: 'tavolsagok', // fejlécre kattintva rendezhető
     torlesKerdes: 'Biztosan törli ezt a távolságot? A Bibliában is üres lesz a km.',
     mezok: [
       { nev: 'telepules_a', cim: 'Gyár települése', kotelezo: true, lista: 'tel-lista', szelesseg: '240px' },
