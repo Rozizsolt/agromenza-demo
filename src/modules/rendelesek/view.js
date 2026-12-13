@@ -44,9 +44,9 @@ export async function render(el, api) {
             <td>${esc(datumHu(r.leadas_napja))}</td>
             <td><select data-m="szallitas_napja"><option value="">még nem tudni</option>
               ${napok.map((n) => `<option value="${n}" ${r.szallitas_napja === n ? 'selected' : ''}>${esc(datumNappal(n))}</option>`).join('')}</select></td>
-            <td>${esc(r.ugyfel)}<div class="muted kis">${esc(r.telepules)}${r.kod ? ` · ${esc(r.kod)}` : ''}</div></td>
+            <td>${esc(r.ugyfel)}<div class="muted kis">${esc(r.telepules)}</div></td>
             <td>${esc(r.termek)}</td>
-            <td>${esc(r.gyar || '–')}</td>
+            <td>${esc(r.gyar || '–')}${r.fuvar_mod ? `<div class="muted kis">${esc(r.fuvar_mod)}</div>` : ''}</td>
             <td class="jobb"><input data-m="tonna" value="${esc(szam(r.tonna))}" style="width:80px;text-align:right" /></td>
             <td class="jobb" title="${esc(`Gyári ár ${n0(r.gyari_ar)} + árrés ${n0(r.arres)} + szállítás ${n0(r.szallitas)} (${r.km ?? '?'} km), ${datumHu(r.ar_datum)} napi áron`)}">${n0(r.egysegar)}</td>
             <td class="jobb">${r.egysegar == null ? '–' : ft(r.egysegar * r.tonna)}</td>
