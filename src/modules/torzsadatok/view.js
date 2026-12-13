@@ -44,7 +44,7 @@ async function arak(api, el) {
     <h2>Gyári ár (nettó Ft/t), ${datumHu(allapot.datum)}</h2>
     <div id="tRacs"></div>
     <h2>A termékek alapértelmezett fuvarozási módja</h2>
-    <p class="muted kis" style="margin-top:-8px">A Bibliában soronként, gyáranként átírható. Saját fuvarnál a szállítási költség 0 Ft.</p>
+    <p class="muted kis" style="margin-top:-8px">A Bibliában vevőnként átírható (egy vevőnél egy termékre minden gyárnál ugyanaz). Saját fuvarnál a szállítási költség 0 Ft.</p>
     <div class="form wrap" id="tModok">${g.termekek.map((t) => `<label>${esc(t.nev)}<select data-termek="${t.id}">
       <option value="">–</option>${g.fuvarModok.map((m) => `<option ${t.alap_fuvar_mod === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>`).join('')}</div>`;
 

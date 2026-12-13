@@ -68,13 +68,14 @@ export async function render(el, api) {
     return allapot.csakLegolcsobb ? l.slice(0, 1) : l;
   }
 
-  function modValaszto(s, t, g) {
-    const alap = s.fuvar_mod || '–';
+  // A fuvarozás módja vevő + termék szerint egy: minden gyár sorában ugyanaz, bármelyikben átírva mindegyikben változik.
+  function modValaszto(s) {
+    const alap = s.termekAlapMod || '–';
     const modok = [...adat.fuvarModok];
-    if (g.fuvarModGyaron && !modok.includes(g.fuvarModGyaron)) modok.push(g.fuvarModGyaron);
-    return `<select class="mod ${g.fuvarModGyaron ? 'sajat' : ''}" data-gyar="${t.id}" title="Első sor = a termék alapértelmezett módja (${esc(alap)}). Félkövér = ennél a sornál átírva. Saját fuvarnál a szállítás 0 Ft.">
+    if (s.fuvarModSoron && !modok.includes(s.fuvarModSoron)) modok.push(s.fuvarModSoron);
+    return `<select class="mod ${s.fuvarModSoron ? 'sajat' : ''}" title="Ennél a vevőnél erre a termékre minden gyárnál ugyanaz. Első sor = a termék alapértelmezett módja (${esc(alap)}, Törzsadatok). Saját fuvarnál a szállítás 0 Ft.">
       <option value="">${esc(alap)}</option>
-      ${modok.map((m) => `<option value="${esc(m)}" ${g.fuvarModGyaron === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
+      ${modok.map((m) => `<option value="${esc(m)}" ${s.fuvarModSoron === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
   }
 
   // Egy ügyfél-termék csoport: <tbody>, soronként egy gyár.
@@ -98,7 +99,7 @@ export async function render(el, api) {
           title="Távolság: ${esc(t.telepules)} – ${esc(s.telepules)}. Átírva minden ugyanilyen sornál érvényes." /></td>
         <td class="jobb" title="${esc(g.szallitasMagyarazat)}">${g.szallitas == null ? '<span class="muted">–</span>' : n0(g.szallitas)}</td>
         <td class="jobb szamlazasi">${g.vegar == null ? '<span class="muted kis">km kell</span>' : n0(g.vegar)}</td>
-        <td>${modValaszto(s, t, g)}</td>
+        <td>${modValaszto(s)}</td>
         <td class="rendeles"><button class="btn kicsi kiemelt rendel">Rendelés</button></td>
       </tr>`).join('')}</tbody>`;
   }
@@ -169,7 +170,7 @@ export async function render(el, api) {
     const s = adat.sorok.find((x) => x.id === id);
     try {
       if (e.target.classList.contains('mod')) {
-        await api.adat('biblia', 'fuvarModMent', id, gyar, e.target.value);
+        await api.adat('biblia', 'fuvarModMent', id, e.target.value);
         uzenet('Fuvarozás módja mentve.');
         await sorFrissit(id);
         return;
