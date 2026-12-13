@@ -1,0 +1,92 @@
+// Rendelések képernyő: hetenként. A rendelések a Biblia „Rendelés” gombjával készülnek.
+// Itt adható meg később a pontos szállítási nap, és módosítható a tonna, a hét, a megjegyzés.
+import { esc, ft, szam, parseSzam, uzenet } from '../../renderer/lib/seged.js';
+import { het, hetfo, eltol, datumbol, datumNappal } from '../../renderer/lib/het.js';
+
+const szamF = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 });
+const n0 = (x) => (x == null ? '–' : szamF.format(Math.round(x)));
+const datumHu = (s) => (s ? s.replace(/-/g, '. ') + '.' : '');
+
+let valasztott = eltol(hetfo(new Date()), 7); // alapból a jövő hét
+
+export async function render(el, api) {
+  el.innerHTML = `
+    <h1>Rendelések</h1>
+    <div class="het-valto">
+      <button class="btn secondary" id="rElozo">◀ Előző hét</button>
+      <span class="het-cim" id="rCim"></span>
+      <button class="btn secondary" id="rKov">Következő hét ▶</button>
+      <button class="btn secondary kicsi" id="rEz">Ez a hét</button>
+      <button class="btn secondary kicsi" id="rJovo">Jövő hét</button>
+    </div>
+    <p class="muted kis">Új rendelés a Biblia oldalon, a sor melletti „Rendelés” gombbal készül. A szállítás pontos napja később adható meg (a hét egyik napja).</p>
+    <div id="rLista"></div>`;
+  const q = (s) => el.querySelector(s);
+
+  async function betolt() {
+    const h = het(valasztott);
+    q('#rCim').textContent = h.cimke;
+    let adat;
+    try { adat = await api.adat('rendelesek', 'hetLista', h.tol); } catch (e) { uzenet(e.message, true); return; }
+    const napok = Array.from({ length: 7 }, (_, i) => eltol(datumbol(h.tol), i)).map((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    const osszT = adat.sorok.reduce((a, r) => a + Number(r.tonna), 0);
+    const nyitott = adat.sorok.filter((r) => !r.szallitas_napja).length;
+    q('#rLista').innerHTML = !adat.sorok.length
+      ? '<div class="kartya muted">Erre a hétre még nincs rendelés.</div>'
+      : `<div class="csempek">
+          <div class="csempe"><div class="szam">${adat.sorok.length}</div>rendelés</div>
+          <div class="csempe"><div class="szam">${szam(osszT)}</div>tonna</div>
+          <div class="csempe"><div class="szam">${nyitott}</div>még nap nélkül</div></div>
+        <table class="rendelesek"><thead><tr>
+          <th>Leadva</th><th>Szállítás napja</th><th>Ügyfél</th><th>Termék</th><th>Gyár</th><th class="jobb">Tonna</th>
+          <th class="jobb">Végár Ft/t</th><th class="jobb">Összesen</th><th>Megjegyzés</th><th></th></tr></thead>
+          <tbody>${adat.sorok.map((r) => `<tr data-id="${r.id}" class="${r.szallitas_napja ? '' : 'kiosztatlan'}">
+            <td>${esc(datumHu(r.leadas_napja))}</td>
+            <td><select data-m="szallitas_napja"><option value="">még nem tudni</option>
+              ${napok.map((n) => `<option value="${n}" ${r.szallitas_napja === n ? 'selected' : ''}>${esc(datumNappal(n))}</option>`).join('')}</select></td>
+            <td>${esc(r.ugyfel)}<div class="muted kis">${esc(r.telepules)}${r.kod ? ` · ${esc(r.kod)}` : ''}</div></td>
+            <td>${esc(r.termek)}</td>
+            <td>${esc(r.gyar || '–')}</td>
+            <td class="jobb"><input data-m="tonna" value="${esc(szam(r.tonna))}" style="width:80px;text-align:right" /></td>
+            <td class="jobb" title="${esc(`Gyári ár ${n0(r.gyari_ar)} + árrés ${n0(r.arres)} + szállítás ${n0(r.szallitas)} (${r.km ?? '?'} km), ${datumHu(r.ar_datum)} napi áron`)}">${n0(r.egysegar)}</td>
+            <td class="jobb">${r.egysegar == null ? '–' : ft(r.egysegar * r.tonna)}</td>
+            <td><input data-m="megjegyzes" value="${esc(r.megjegyzes || '')}" style="width:140px" /></td>
+            <td class="gombok"><button class="btn kicsi secondary athelyez" title="Másik hétre">Másik hét</button>
+              <button class="btn kicsi secondary torol">Törlés</button></td></tr>`).join('')}</tbody></table>`;
+  }
+
+  q('#rElozo').onclick = () => { valasztott = eltol(valasztott, -7); betolt(); };
+  q('#rKov').onclick = () => { valasztott = eltol(valasztott, 7); betolt(); };
+  q('#rEz').onclick = () => { valasztott = hetfo(new Date()); betolt(); };
+  q('#rJovo').onclick = () => { valasztott = eltol(hetfo(new Date()), 7); betolt(); };
+
+  const lista = q('#rLista');
+  lista.addEventListener('change', async (e) => {
+    const tr = e.target.closest('tr[data-id]');
+    const m = e.target.dataset.m;
+    if (!tr || !m) return;
+    let v = e.target.value;
+    if (m === 'tonna') { v = parseSzam(v); if (!(v > 0)) { uzenet('A tonna legyen pozitív szám.', true); betolt(); return; } }
+    try { await api.adat('rendelesek', 'modosit', Number(tr.dataset.id), m, v); uzenet('Mentve.'); } catch (err) { uzenet(err.message, true); }
+    betolt();
+  });
+  lista.addEventListener('click', async (e) => {
+    const tr = e.target.closest('tr[data-id]');
+    if (!tr) return;
+    const id = Number(tr.dataset.id);
+    if (e.target.classList.contains('torol')) {
+      if (!confirm('Biztosan törli ezt a rendelést?')) return;
+      try { await api.adat('rendelesek', 'torol', id); uzenet('Törölve.'); } catch (err) { uzenet(err.message, true); }
+      betolt();
+    } else if (e.target.classList.contains('athelyez')) {
+      // Hétválasztó a sorban
+      const td = e.target.closest('td');
+      const ez = hetfo(new Date());
+      td.innerHTML = `<select data-m="szallitasi_het">${Array.from({ length: 14 }, (_, i) => het(eltol(ez, 7 * (i - 2))))
+        .map((h) => `<option value="${h.tol}" ${h.tol === het(valasztott).tol ? 'selected' : ''}>${esc(h.cimke)}</option>`).join('')}</select>`;
+      td.querySelector('select').focus();
+    }
+  });
+
+  await betolt();
+}

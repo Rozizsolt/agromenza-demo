@@ -272,3 +272,50 @@ tr.piros select { border-color: var(--piros); background: #fff5f4; }
 tr.szurke-sor td { color: #8a8a8a; }
 .cimke.piros { background: #f5c6c1; color: #7a1a12; }
 .figyelmeztetes { margin-top: 4px; padding: 4px 8px; background: #fdecea; border-left: 4px solid var(--piros); color: #7a1a12; font-size: 13px; font-weight: 600; }
+
+/* Biblia */
+.biblia-fej { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; border-top: 3px solid var(--zold); }
+.biblia-fej input, .biblia-fej select { padding: 8px 10px; }
+.biblia-gombok { display: flex; gap: 8px; margin-left: auto; }
+.biblia-jelzes { margin: 0 0 10px; padding: 8px 12px; background: var(--sarga-halvany); border-left: 4px solid var(--sarga); font-size: 14px; }
+.biblia-keret { overflow: auto; max-height: calc(100vh - 330px); border: 1px solid var(--vonal); background: #fff; }
+table.biblia th { position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 14px; vertical-align: bottom; }
+table.biblia th .kis { font-weight: 400; color: var(--szoveg-halvany); }
+table.biblia td { padding: 5px 8px; font-size: 14.5px; vertical-align: top; }
+table.biblia tr.uj-ugyfel td { border-top: 2px solid #cfd3d9; }
+table.biblia td.ugyfel { min-width: 170px; max-width: 240px; }
+table.biblia td.ugyfel .telepules { font-weight: 700; }
+table.biblia td.termek { min-width: 140px; }
+table.biblia input { font-size: 14.5px; padding: 3px 5px; border-color: transparent; background: transparent; text-align: right; }
+table.biblia input:hover { border-color: #c7cbd1; }
+table.biblia input:focus { border-color: var(--sarga); background: #fff; }
+table.biblia input.arres { width: 80px; background: var(--hatter); }
+table.biblia td.gyar { text-align: right; min-width: 128px; white-space: nowrap; }
+table.biblia td.gyar .vegar { font-size: 16px; font-weight: 700; }
+table.biblia td.gyar .bontas { font-size: 12px; color: var(--szoveg-halvany); }
+table.biblia td.gyar input.km { width: 52px; font-size: 12px; padding: 0 3px; border-color: #c7cbd1; background: #fff; }
+table.biblia .km-gomb { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }
+table.biblia .km-gomb:hover { color: var(--zold-sotet); }
+table.biblia td.gyar input.km.hianyzik { background: var(--sarga-halvany); border-color: var(--sarga); }
+table.biblia td.gyar.legolcsobb { background: var(--zold-halvany); }
+table.biblia td.gyar.legolcsobb .vegar { color: var(--zold-sotet); }
+table.biblia td.gyar.nincs { color: #a7acb3; }
+table.biblia td.rendeles { white-space: nowrap; vertical-align: middle; }
+table.biblia tr.mentve-sor td { background: #cfe6d8; transition: background 0.3s; }
+.legolcsobb-minta { background: var(--zold-halvany); color: var(--zold-sotet); font-weight: 600; padding: 0 4px; border-radius: 3px; }
+.becsult { color: var(--sarga-sotet); font-weight: 700; margin-right: 2px; }
+table.racs input.kitalalt { background: var(--sarga-halvany); }
+
+/* Ablak a képernyőn belül (pl. új rendelés) */
+.ablak-hatter { position: fixed; inset: 0; background: rgba(30, 35, 40, .45); z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding-top: 6vh; }
+.ablak { background: #fff; border-radius: 8px; border-top: 6px solid var(--sarga); padding: 22px 26px; width: min(900px, 94vw); max-height: 88vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.ablak .form { margin: 10px 0; }
+table.gyar-valaszto td, table.gyar-valaszto th { padding: 6px 8px; }
+table.gyar-valaszto tr.valasztott td { background: var(--zold-halvany); }
+
+/* Rendelések */
+table.rendelesek td { font-size: 14.5px; padding: 6px 8px; }
+table.rendelesek th { font-size: 14px; }
+table.rendelesek select, table.rendelesek input { font-size: 14px; padding: 5px 6px; }
+table.rendelesek td.jobb { white-space: nowrap; }
+table.rendelesek td.gombok .btn { padding: 5px 9px; font-size: 13px; }
