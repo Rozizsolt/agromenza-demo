@@ -101,6 +101,7 @@ export async function render(el, api) {
     if (!gyarak.length)
       return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}"><tr>${fej(0)}
         <td colspan="8" class="muted">Ehhez a termékhez egy gyárból sincs ár ezen a napon (Termékek oldal).</td></tr></tbody>`;
+    const sajat = s.fuvar_mod === adat.sajatFuvar; // saját fuvarnál nem kell km (a szállítás 0 Ft)
     const arresCim = `${s.arresTol ? `Ez az árrés ${datumHu(s.arresTol)}-tól érvényes.` : 'Még nincs árrés megadva.'} Átírva a fejléc dátumától érvényes, a termék minden gyáránál.`;
     return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}">${gyarak.map(({ t, g }, i) => `
       <tr data-gyar="${t.id}" class="${s.legolcsobb === t.id ? 'legolcsobb' : ''} ${i ? '' : 'elso'}">
@@ -108,7 +109,7 @@ export async function render(el, api) {
         <td class="telephely ${g.szokasos ? 'szokasos' : ''}" title="${g.szokasos ? 'Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}</td>
         <td class="jobb ${g.kitalalt ? 'becsult-ar' : ''}" title="${esc(`${g.gyariTol ? datumHu(g.gyariTol) + '-tól' : ''}${g.kitalalt ? ', BECSÜLT ár (nincs még valódi gyári ár)' : ''}`)}">${n0(g.gyari)}${g.kitalalt ? '<span class="becsult">*</span>' : ''}</td>
         <td class="jobb"><input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" /></td>
-        <td class="jobb"><input class="km ${g.km == null ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="km?"
+        <td class="jobb"><input class="km ${g.km == null && !sajat ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="${sajat ? '' : 'km?'}"
           title="Távolság: ${esc(t.telepules)} – ${esc(s.telepules)}. Átírva minden ugyanilyen sornál érvényes." /></td>
         <td class="jobb" title="${esc(g.szallitasMagyarazat)}">${g.szallitas == null ? '<span class="muted">–</span>' : n0(g.szallitas)}</td>
         <td class="jobb szamlazasi">${g.vegar == null ? '<span class="muted kis">km kell</span>' : n0(g.vegar)}</td>
