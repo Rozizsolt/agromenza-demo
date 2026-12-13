@@ -11,6 +11,14 @@ const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 
 // A választott dátum és tonna a program újranyitásáig megmarad.
 const allapot = { datum: ma(), tonna: 25, keres: '', termek: '', csakLegolcsobb: false };
+// Rendezés Település vagy Vevő szerint (fejlécre kattintva); a program megjegyzi (beallitasok: rendezes:biblia).
+// Egy vevő termékei és egy termék gyár-sorai mindig együtt maradnak.
+const abc = new Intl.Collator('hu', { sensitivity: 'base', numeric: true });
+const RENDEZES = {
+  telepules: (a, b) => abc.compare(a.telepules, b.telepules) || abc.compare(a.nev, b.nev),
+  nev: (a, b) => abc.compare(a.nev, b.nev) || abc.compare(a.telepules, b.telepules),
+};
+let rendezes = null;
 
 export async function render(el, api) {
   el.innerHTML = `
@@ -57,8 +65,11 @@ export async function render(el, api) {
 
   function szurt() {
     const szavak = norm(allapot.keres).split(/\s+/).filter(Boolean);
+    const elojel = rendezes.irany === 'le' ? -1 : 1;
+    const f = RENDEZES[rendezes.kulcs] || RENDEZES.telepules;
     return adat.sorok.filter((s) => (!allapot.termek || String(s.termek_id) === allapot.termek)
-      && szavak.every((w) => [s.nev, s.telepules, s.kod, s.termek, s.ugyfelMegjegyzes].some((m) => norm(m).includes(w))));
+      && szavak.every((w) => [s.nev, s.telepules, s.kod, s.termek, s.ugyfelMegjegyzes].some((m) => norm(m).includes(w))))
+      .sort((a, b) => elojel * f(a, b) || a.ugyfel_id - b.ugyfel_id || abc.compare(a.termek, b.termek));
   }
 
   // Egy ügyfél-termék sor gyárai, amelyekből a termék kapható (van gyári ára), a legolcsóbb elöl.
@@ -106,6 +117,11 @@ export async function render(el, api) {
       </tr>`).join('')}</tbody>`;
   }
 
+  const fejRendez = (kulcs, cim) => {
+    const aktiv = rendezes.kulcs === kulcs;
+    return `<th class="rendezheto ${aktiv ? 'aktiv' : ''}" data-rendez="${kulcs}" title="Rendezés e szerint">${cim}<span class="nyil">${aktiv ? (rendezes.irany === 'le' ? ' ▼' : ' ▲') : ''}</span></th>`;
+  };
+
   const OSZLOPOK = 12;
   function tabla() {
     if (!adat.sorok.length) {
@@ -121,7 +137,7 @@ export async function render(el, api) {
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
         <strong>félkövér</strong> gyár = Robi árlistájában innen; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
-        <thead><tr><th>Település</th><th>Vevő</th><th>Megjegyzés</th><th>Termék</th><th>Telephely</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
+        <thead><tr>${fejRendez('telepules', 'Település')}${fejRendez('nev', 'Vevő')}<th>Megjegyzés</th><th>Termék</th><th>Telephely</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
           <th class="jobb">Km</th><th class="jobb">Szállítási<br>ktg.</th><th class="jobb">Számlázási<br>ár</th><th>Fuvarozás<br>módja</th><th></th></tr></thead>
         ${html || `<tbody><tr><td colspan="${OSZLOPOK}" class="muted">Nincs találat.</td></tr></tbody>`}
       </table></div>`;
@@ -254,6 +270,18 @@ export async function render(el, api) {
     };
   }
 
+  q('#bTabla').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-rendez]');
+    if (!th) return;
+    const kulcs = th.dataset.rendez;
+    rendezes = rendezes.kulcs === kulcs ? { kulcs, irany: rendezes.irany === 'le' ? 'fel' : 'le' } : { kulcs, irany: 'fel' };
+    tabla();
+    api.adat('beallitasok', 'ment', 'rendezes:biblia', rendezes).catch(() => {});
+  });
+  if (!rendezes) {
+    rendezes = { kulcs: 'telepules', irany: 'fel' };
+    try { const m = await api.adat('beallitasok', 'olvas', 'rendezes:biblia'); if (m && RENDEZES[m.kulcs]) rendezes = m; } catch { /* marad az alap */ }
+  }
   await betolt();
 }
 
