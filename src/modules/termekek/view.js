@@ -1,7 +1,7 @@
 // Termékek képernyő (a sandbox Gyári árak + Telephelyek és termékek oldala alapján): minden termék minden gyárhoz
 // egy mátrixban, alatta a terméklista és az alapértelmezett fuvarozási mód. Itt NINCS SQL.
 import { esc, uzenet, ma } from '../../renderer/lib/seged.js';
-import { racs } from '../../renderer/lib/racs.js';
+import { racs, NINCS } from '../../renderer/lib/racs.js';
 import { ervenyessegSav, datumHu } from '../../renderer/lib/ervenyesseg.js';
 import { szerkesztoLista } from '../../renderer/lib/lista.js';
 
@@ -15,7 +15,8 @@ export async function render(el, api) {
     <p>Nettó gyári ár, <strong>Ft/tonna</strong>. Kattintson a cellába, írja be az új árat, és nyomjon Entert: azonnal mentődik, és a Biblia is ezzel számol.
     Ha egy termék egy gyárban <strong>nem kapható</strong>, hagyja üresen a cellát (vagy törölje ki az árat): a Bibliában ez a gyár ennél a terméknél nem jelenik meg.</p>
     <p class="muted">Tipp: Excelből is bemásolhat egy egész táblázatrészt. Jelölje ki az árakat az Excelben, Ctrl+C, majd itt kattintson a bal felső cellába, és Ctrl+V.
-    Sárga cella = becsült ár (még nincs valódi gyári árlista). Minden árváltozás megmarad az <strong>Ártörténet</strong> menüben.</p>
+    Sárga cella = becsült ár (még nincs valódi gyári árlista). „Ettől a naptól” módban a kitörölt cella az előre felvitt árat törli;
+    ha a termék attól a naptól nem lesz kapható abban a gyárban, írjon a cellába „x”-et. Minden árváltozás megmarad az <strong>Ártörténet</strong> menüben.</p>
     <div id="erv"></div>
     <div id="racs"></div>
     <h2>Termékek</h2>
@@ -44,8 +45,13 @@ export async function render(el, api) {
       sorok: g.termekek,
       oszlopok: g.telephelyek.map((t) => ({ id: t.id, nev: t.nev === t.telepules ? t.nev : `${t.nev} – ${t.telepules}` })),
       // Mától: a mostani ár. Későbbi dátum: az arra a napra felvitt ár (üres cellában szürkén a mostani).
-      ertek: (t, p) => (datum ? (tt.get(kulcs(t, p)) || []).find((x) => x.ervenyes_tol === datum)?.ertek ?? null
-        : terkep.get(kulcs(t, p))?.ar ?? null),
+      // Jövőbeli napon a felvitt „nem kapható” külön értékként (NINCS) látszik, az üres cella = nincs terv aznapra.
+      nemKaphato: !!datum,
+      ertek: (t, p) => {
+        if (!datum) return terkep.get(kulcs(t, p))?.ar ?? null;
+        const terv = (tt.get(kulcs(t, p)) || []).find((x) => x.ervenyes_tol === datum);
+        return !terv ? null : terv.ertek == null ? NINCS : terv.ertek;
+      },
       helyettes: (t, p) => {
         if (!datum) return null;
         const most = terkep.get(kulcs(t, p))?.ar;
@@ -61,9 +67,12 @@ export async function render(el, api) {
         return sorok.join('\n');
       },
       ment: async (valtozasok) => {
-        await api.adat('biblia', 'gyariArMent', datum || ma(),
-          valtozasok.map(({ sorId, oszlopId, ertek }) => ({ termekId: sorId, telephelyId: oszlopId, ertek })),
-          { megjegyzes: sav.allapot.megjegyzes });
+        const cella = ({ sorId, oszlopId, ertek }) => ({ termekId: sorId, telephelyId: oszlopId, ertek: ertek === NINCS ? null : ertek });
+        // Jövőbeli napon a kitörölt cella a tervet törli (marad a korábbi ár), nem „nem kapható”-t rögzít.
+        const torlendo = datum ? valtozasok.filter((v) => v.ertek == null) : [];
+        const mentendo = valtozasok.filter((v) => !torlendo.includes(v));
+        if (torlendo.length) await api.adat('biblia', 'gyariTervTorol', datum, torlendo.map(cella));
+        if (mentendo.length) await api.adat('biblia', 'gyariArMent', datum || ma(), mentendo.map(cella), { megjegyzes: sav.allapot.megjegyzes });
         g = await api.adat('biblia', 'gyariArTablazat');
         if (datum) sav.frissit(g.tervek);
       },

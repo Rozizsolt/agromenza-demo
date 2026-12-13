@@ -181,22 +181,26 @@ export async function render(el, api) {
   const tablaEl = q('#bTabla');
   tablaEl.addEventListener('change', async (e) => {
     const tb = e.target.closest('tbody[data-sor]');
-    const tr = e.target.closest('tr[data-gyar]');
-    if (!tb || !tr) return;
+    if (!tb) return;
     const id = Number(tb.dataset.sor);
-    const gyar = Number(tr.dataset.gyar);
     const s = adat.sorok.find((x) => x.id === id);
+    // A vevő megjegyzése akkor is mentődik, ha az első sorának egy gyárból sincs ára (nincs gyár-sor).
+    if (e.target.classList.contains('ugyfel-megj')) {
+      try {
+        await api.adat('biblia', 'ugyfelMegjegyzesMent', s.ugyfel_id, e.target.value);
+        for (const x of adat.sorok) if (x.ugyfel_id === s.ugyfel_id) x.ugyfelMegjegyzes = e.target.value.trim();
+        uzenet('Megjegyzés mentve.');
+      } catch (err) { uzenet(err.message, true); }
+      return;
+    }
+    const tr = e.target.closest('tr[data-gyar]');
+    if (!tr) return;
+    const gyar = Number(tr.dataset.gyar);
     try {
       if (e.target.classList.contains('mod')) {
         await api.adat('biblia', 'fuvarModMent', id, e.target.value);
         uzenet('Fuvarozás módja mentve.');
         await sorFrissit(id);
-        return;
-      }
-      if (e.target.classList.contains('ugyfel-megj')) {
-        await api.adat('biblia', 'ugyfelMegjegyzesMent', s.ugyfel_id, e.target.value);
-        s.ugyfelMegjegyzes = e.target.value.trim();
-        uzenet('Megjegyzés mentve.');
         return;
       }
       const v = parseSzam(e.target.value);
@@ -255,6 +259,9 @@ export async function render(el, api) {
       const termek = p.querySelector('#ujTermek').value;
       const arres = parseSzam(p.querySelector('#ujArres').value);
       if (Number.isNaN(arres)) { uzenet('Az árrés legyen szám.', true); return; }
+      const gomb = p.querySelector('#ujMent');
+      if (gomb.disabled) return;
+      gomb.disabled = true; // dupla kattintásra se jöjjön létre két sor / két vevő
       try {
         const id = await api.adat('biblia', 'sorHozzaad', {
           ugyfel_id: ujUgyfel ? null : Number(p.querySelector('#ujUgyfelId').value) || null,
@@ -267,7 +274,7 @@ export async function render(el, api) {
         panel = null; p.innerHTML = '';
         await betolt();
         q(`tr[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
-      } catch (e) { uzenet(e.message, true); }
+      } catch (e) { uzenet(e.message, true); gomb.disabled = false; }
     };
   }
 
@@ -352,7 +359,11 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
     if (!(t > 0)) { uzenet('A tonna legyen pozitív szám.', true); e.target.value = szam(all.tonna); return; }
     all.tonna = t; ujraszamol();
   });
+  let mentesFolyik = false; // dupla kattintásra se legyen két rendelés
   q('#rMent').onclick = async () => {
+    if (mentesFolyik) return;
+    mentesFolyik = true;
+    q('#rMent').disabled = true;
     try {
       await api.adat('rendelesek', 'letrehoz', {
         sorId: s.id, telephelyId: all.telephelyId, tonna: all.tonna,
@@ -361,7 +372,11 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
       const h = het(datumbol(q('#rHet').value));
       uzenet(`Rendelés rögzítve: ${h.ev}. ${h.szam}. hét.`);
       bezar();
-    } catch (e) { uzenet(e.message, true); }
+    } catch (e) {
+      uzenet(e.message, true);
+      mentesFolyik = false;
+      q('#rMent').disabled = false;
+    }
   };
   gyarak();
   q('#rTonna').focus();
