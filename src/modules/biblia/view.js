@@ -114,11 +114,10 @@ export async function render(el, api) {
       return;
     }
     const sorok = szurt();
-    const MAX = 250; // ügyfél-termék csoport egy képernyőn; szűréssel szűkíthető
-    let elozo = null;
-    const html = sorok.slice(0, MAX).map((s) => { const elso = s.ugyfel_id !== elozo; elozo = s.ugyfel_id; return csoportHtml(s, elso); }).join('');
+    let elozo = null; // minden sor látszik (Zsolt, 12-13), nincs felső korlát
+    const html = sorok.map((s) => { const elso = s.ugyfel_id !== elozo; elozo = s.ugyfel_id; return csoportHtml(s, elso); }).join('');
     q('#bTabla').innerHTML = `
-      <p class="muted kis" style="margin:4px 0 6px">${new Set(sorok.map((s) => s.ugyfel_id)).size} ügyfél, ${sorok.length} termék${sorok.length > MAX ? ` · az első ${MAX} termék látszik, szűkítsen a keresővel` : ''}.
+      <p class="muted kis" style="margin:4px 0 6px">${new Set(sorok.map((s) => s.ugyfel_id)).size} ügyfél, ${sorok.length} termék.
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
         <strong>félkövér</strong> gyár = Robi árlistájában innen; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
