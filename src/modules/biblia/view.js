@@ -71,9 +71,10 @@ export async function render(el, api) {
   // A fuvarozás módja vevő + termék szerint egy: minden gyár sorában ugyanaz, bármelyikben átírva mindegyikben változik.
   function modValaszto(s) {
     const alap = s.termekAlapMod || '–';
-    const modok = [...adat.fuvarModok];
-    if (s.fuvarModSoron && !modok.includes(s.fuvarModSoron)) modok.push(s.fuvarModSoron);
-    return `<select class="mod ${s.fuvarModSoron ? 'sajat' : ''}" title="Ennél a vevőnél erre a termékre minden gyárnál ugyanaz. Első sor = a termék alapértelmezett módja (${esc(alap)}, Törzsadatok). Saját fuvarnál a szállítás 0 Ft.">
+    // Az első sor maga a termék alapmódja, ezért a listában még egyszer nem szerepel (különben kétszer látszana).
+    const modok = adat.fuvarModok.filter((m) => m !== s.termekAlapMod);
+    if (s.fuvarModSoron && s.fuvarModSoron !== s.termekAlapMod && !modok.includes(s.fuvarModSoron)) modok.push(s.fuvarModSoron);
+    return `<select class="mod ${s.fuvarModSoron ? 'sajat' : ''}" title="Ennél a vevőnél erre a termékre minden gyárnál ugyanaz. Első sor = a termék alapértelmezett módja (${esc(alap)}, Termékek oldal). Saját fuvarnál a szállítás 0 Ft.">
       <option value="">${esc(alap)}</option>
       ${modok.map((m) => `<option value="${esc(m)}" ${s.fuvarModSoron === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
   }
