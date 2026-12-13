@@ -18,7 +18,7 @@ export async function render(el, api) {
     <div class="kartya biblia-fej">
       <label>Árak ezen a napon<input type="date" id="bDatum" value="${esc(allapot.datum)}" /></label>
       <label>Számolás ennyi tonnára<input id="bTonna" value="${esc(szam(allapot.tonna))}" style="width:110px" /></label>
-      <label style="flex:1;min-width:220px">Keresés (vevő, település, termék)<input id="bKeres" value="${esc(allapot.keres)}" placeholder="Kezdjen el gépelni..." /></label>
+      <label style="flex:1;min-width:220px">Keresés (vevő, település, termék, megjegyzés)<input id="bKeres" value="${esc(allapot.keres)}" placeholder="Kezdjen el gépelni..." /></label>
       <label>Termék<select id="bTermek"><option value="">Mind</option></select></label>
       <label class="pipa"><input type="checkbox" id="bLegolcsobb" ${allapot.csakLegolcsobb ? 'checked' : ''} /> csak a legolcsóbb gyár</label>
       <div class="biblia-gombok">
@@ -58,7 +58,7 @@ export async function render(el, api) {
   function szurt() {
     const szavak = norm(allapot.keres).split(/\s+/).filter(Boolean);
     return adat.sorok.filter((s) => (!allapot.termek || String(s.termek_id) === allapot.termek)
-      && szavak.every((w) => [s.nev, s.telepules, s.kod, s.termek].some((m) => norm(m).includes(w))));
+      && szavak.every((w) => [s.nev, s.telepules, s.kod, s.termek, s.ugyfelMegjegyzes].some((m) => norm(m).includes(w))));
   }
 
   // Egy ügyfél-termék sor gyárai, amelyekből a termék kapható (van gyári ára), a legolcsóbb elöl.
@@ -84,10 +84,11 @@ export async function render(el, api) {
     const fej = (i) => `
       <td class="telepules">${elsoAzUgyfelnel && i === 0 ? esc(s.telepules) : ''}</td>
       <td class="nev">${elsoAzUgyfelnel && i === 0 ? esc(s.nev) : ''}</td>
+      <td class="ugyfel-megj">${elsoAzUgyfelnel && i === 0 ? `<input class="ugyfel-megj" value="${esc(s.ugyfelMegjegyzes)}" placeholder="megjegyzés..." title="Rövid megjegyzés a vevőhöz" />` : ''}</td>
       <td class="termek">${i === 0 ? esc(s.termek) + (s.fuvarozo || s.megjegyzes ? `<div class="muted kis">${esc([s.fuvarozo, s.megjegyzes].filter(Boolean).join(' · '))}</div>` : '') : ''}</td>`;
     if (!gyarak.length)
       return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}"><tr>${fej(0)}
-        <td colspan="8" class="muted">Ehhez a termékhez egy gyárból sincs ár ezen a napon (Gyári árak).</td></tr></tbody>`;
+        <td colspan="8" class="muted">Ehhez a termékhez egy gyárból sincs ár ezen a napon (Termékek oldal).</td></tr></tbody>`;
     const arresCim = `${s.arresTol ? `Ez az árrés ${datumHu(s.arresTol)}-tól érvényes.` : 'Még nincs árrés megadva.'} Átírva a fejléc dátumától érvényes, a termék minden gyáránál.`;
     return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}">${gyarak.map(({ t, g }, i) => `
       <tr data-gyar="${t.id}" class="${s.legolcsobb === t.id ? 'legolcsobb' : ''} ${i ? '' : 'elso'}">
@@ -104,7 +105,7 @@ export async function render(el, api) {
       </tr>`).join('')}</tbody>`;
   }
 
-  const OSZLOPOK = 11;
+  const OSZLOPOK = 12;
   function tabla() {
     if (!adat.sorok.length) {
       q('#bTabla').innerHTML = `<div class="kartya"><strong>A Biblia még üres.</strong>
@@ -120,7 +121,7 @@ export async function render(el, api) {
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
         <strong>félkövér</strong> gyár = Robi árlistájában innen; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
-        <thead><tr><th>Település</th><th>Vevő</th><th>Termék</th><th>Telephely</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
+        <thead><tr><th>Település</th><th>Vevő</th><th>Megjegyzés</th><th>Termék</th><th>Telephely</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
           <th class="jobb">Km</th><th class="jobb">Szállítási<br>ktg.</th><th class="jobb">Számlázási<br>ár</th><th>Fuvarozás<br>módja</th><th></th></tr></thead>
         ${html || `<tbody><tr><td colspan="${OSZLOPOK}" class="muted">Nincs találat.</td></tr></tbody>`}
       </table></div>`;
@@ -157,7 +158,7 @@ export async function render(el, api) {
   q('#bTermek').addEventListener('change', (e) => { allapot.termek = e.target.value; tabla(); });
   q('#bLegolcsobb').addEventListener('change', (e) => { allapot.csakLegolcsobb = e.target.checked; tabla(); });
   // A gyári árak a Törzsadatok oldalon szerkeszthetők.
-  q('#bGyari').addEventListener('click', () => document.dispatchEvent(new CustomEvent('agromenza:megnyit', { detail: 'torzsadatok' })));
+  q('#bGyari').addEventListener('click', () => document.dispatchEvent(new CustomEvent('agromenza:megnyit', { detail: 'termekek' })));
   q('#bUj').addEventListener('click', () => { panel = panel === 'uj' ? null : 'uj'; panel ? ujSorPanel() : (q('#bPanel').innerHTML = ''); });
 
   const tablaEl = q('#bTabla');
@@ -173,6 +174,12 @@ export async function render(el, api) {
         await api.adat('biblia', 'fuvarModMent', id, e.target.value);
         uzenet('Fuvarozás módja mentve.');
         await sorFrissit(id);
+        return;
+      }
+      if (e.target.classList.contains('ugyfel-megj')) {
+        await api.adat('biblia', 'ugyfelMegjegyzesMent', s.ugyfel_id, e.target.value);
+        s.ugyfelMegjegyzes = e.target.value.trim();
+        uzenet('Megjegyzés mentve.');
         return;
       }
       const v = parseSzam(e.target.value);

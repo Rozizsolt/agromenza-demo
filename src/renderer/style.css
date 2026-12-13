@@ -292,6 +292,8 @@ table.biblia input, table.biblia select { font-size: 14px; padding: 2px 4px; bor
 table.biblia input { text-align: right; }
 table.biblia input:hover, table.biblia select:hover { border-color: #c7cbd1; }
 table.biblia input:focus, table.biblia select:focus { border-color: var(--sarga); background: #fff; }
+table.biblia td.ugyfel-megj { min-width: 120px; }
+table.biblia input.ugyfel-megj { width: 130px; text-align: left; background: var(--hatter); font-size: 13px; }
 table.biblia input.arres { width: 66px; background: var(--hatter); }
 table.biblia th { padding: 8px 6px; }
 table.biblia input.km { width: 54px; }
