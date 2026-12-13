@@ -20,6 +20,10 @@ const RENDEZES = {
   nev: (a, b) => abc.compare(a.nev, b.nev) || abc.compare(a.telepules, b.telepules),
 };
 let rendezes = null;
+// Melyik gyár neve félkövér egy termék gyársorai közül (Zsolt, 12-13: egyelőre a legolcsóbb, később változhat):
+// 'legolcsobb' = a legfelső (a sorok számlázási ár szerint növekvők), 'szokasos' = ahonnan Robi árlistájában szerepelt.
+const FELKOVER_GYAR = 'legolcsobb';
+const felkoverGyar = (g, i) => (FELKOVER_GYAR === 'legolcsobb' ? i === 0 && g.vegar != null : !!g.szokasos);
 
 export async function render(el, api) {
   allapot.datum = ma();
@@ -109,7 +113,7 @@ export async function render(el, api) {
     return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}">${gyarak.map(({ t, g }, i) => `
       <tr data-gyar="${t.id}" class="${s.legolcsobb === t.id ? 'legolcsobb' : ''} ${i ? '' : 'elso'}">
         ${fej(i)}
-        <td class="telephely ${g.szokasos ? 'szokasos' : ''}" title="${g.szokasos ? 'Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}</td>
+        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${g.szokasos ? 'Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}</td>
         <td class="jobb ${g.kitalalt ? 'becsult-ar' : ''}" title="${esc(`${g.gyariTol ? datumHu(g.gyariTol) + '-tól' : ''}${g.kitalalt ? ', BECSÜLT ár (nincs még valódi gyári ár)' : ''}`)}">${n0(g.gyari)}${g.kitalalt ? '<span class="becsult">*</span>' : ''}</td>
         <td class="jobb"><input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" /></td>
         <td class="jobb"><input class="km ${g.km == null && !sajat ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="${sajat ? '' : 'km?'}"
@@ -139,7 +143,7 @@ export async function render(el, api) {
     q('#bTabla').innerHTML = `
       <p class="muted kis" style="margin:4px 0 6px">${new Set(sorok.map((s) => s.ugyfel_id)).size} ügyfél, ${sorok.length} termék.
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
-        <strong>félkövér</strong> gyár = Robi árlistájában innen; <span class="becsult">*</span> = becsült alapár.</p>
+        <strong>félkövér</strong> gyár = ${FELKOVER_GYAR === 'legolcsobb' ? 'a legolcsóbb (legfelső)' : 'Robi árlistájában innen'}; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
         <thead><tr>${fejRendez('telepules', 'Település')}${fejRendez('nev', 'Vevő')}<th>Megjegyzés</th><th>Termék</th><th>Telephely</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
           <th class="jobb">Km</th><th class="jobb">Szállítási<br>ktg.</th><th class="jobb">Számlázási<br>ár</th><th>Fuvarozás<br>módja</th><th></th></tr></thead>
