@@ -9,8 +9,9 @@ const n0 = (x) => (x == null ? '' : szamF.format(Math.round(x)));
 const datumHu = (s) => (s ? s.replace(/-/g, '. ') + '.' : '');
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// A választott dátum és tonna a program újranyitásáig megmarad.
-const allapot = { datum: ma(), tonna: 25, keres: '', termek: '', csakLegolcsobb: false };
+// A tonna és a szűrők a program újranyitásáig megmaradnak. A dátum minden megnyitáskor a mai nap,
+// és ha nem kézzel választották, éjfél után magától átáll az új napra (ne rögzüljön régi napi áron rendelés, árrés).
+const allapot = { datum: ma(), kezi: false, tonna: 25, keres: '', termek: '', csakLegolcsobb: false };
 // Rendezés Település vagy Vevő szerint (fejlécre kattintva); a program megjegyzi (beallitasok: rendezes:biblia).
 // Egy vevő termékei és egy termék gyár-sorai mindig együtt maradnak.
 const abc = new Intl.Collator('hu', { sensitivity: 'base', numeric: true });
@@ -21,6 +22,8 @@ const RENDEZES = {
 let rendezes = null;
 
 export async function render(el, api) {
+  allapot.datum = ma();
+  allapot.kezi = false;
   el.innerHTML = `
     <h1>Biblia</h1>
     <div class="kartya biblia-fej">
@@ -163,8 +166,21 @@ export async function render(el, api) {
 
   q('#bDatum').addEventListener('change', (e) => {
     if (!e.target.value) { e.target.value = allapot.datum; return; }
-    allapot.datum = e.target.value; betolt();
+    allapot.datum = e.target.value;
+    allapot.kezi = e.target.value !== ma();
+    betolt();
   });
+  // Napváltás figyelése, amíg ez az oldal látszik (félpercenként és amikor az ablak újra előtérbe kerül).
+  const napValtas = () => {
+    if (!el.isConnected) { clearInterval(napIdozito); window.removeEventListener('focus', napValtas); return; }
+    if (allapot.kezi || allapot.datum === ma()) return;
+    allapot.datum = ma();
+    q('#bDatum').value = allapot.datum;
+    if (!document.querySelector('.ablak-hatter')) betolt(); // nyitott rendelésablak alatt nem rajzolunk újra
+    uzenet('Új nap kezdődött: a Biblia mostantól a mai árakkal számol.');
+  };
+  const napIdozito = setInterval(napValtas, 30 * 1000);
+  window.addEventListener('focus', napValtas);
   q('#bTonna').addEventListener('change', (e) => {
     const t = parseSzam(e.target.value);
     if (!(t > 0)) { uzenet('A tonna legyen pozitív szám.', true); e.target.value = szam(allapot.tonna); return; }
@@ -300,6 +316,9 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
   const ez = hetfo(new Date());
   const hetek = Array.from({ length: 12 }, (_, i) => het(eltol(ez, 7 * i)));
   const all = { tonna: allapot.tonna, telephelyId: s.gyarak[gyarId]?.vegar != null ? gyarId : s.legolcsobb, arDatum: allapot.datum, sor: s };
+  // Ha közben új nap kezdődött (és a dátumot nem kézzel választották), a mai áron rögzítünk.
+  const napValtott = !allapot.kezi && all.arDatum !== ma_;
+  if (napValtott) all.arDatum = ma_;
 
   const hatter = document.createElement('div');
   hatter.className = 'ablak-hatter';
@@ -379,5 +398,6 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
     }
   };
   gyarak();
+  if (napValtott) ujraszamol();
   q('#rTonna').focus();
 }
