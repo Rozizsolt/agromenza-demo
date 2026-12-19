@@ -101,6 +101,7 @@ export async function render(el, api) {
   function csoportHtml(s, elsoAzUgyfelnel) {
     const gyarak = gyarSorai(s);
     const fej = (i) => `
+      <td class="jegyzet">${elsoAzUgyfelnel && i === 0 ? esc(s.kod || '') : ''}</td>
       <td class="telepules">${elsoAzUgyfelnel && i === 0 ? esc(s.telepules) : ''}</td>
       <td class="nev">${elsoAzUgyfelnel && i === 0 ? esc(s.nev) : ''}</td>
       <td class="ugyfel-megj">${elsoAzUgyfelnel && i === 0 ? `<input class="ugyfel-megj" value="${esc(s.ugyfelMegjegyzes)}" placeholder="megjegyzés..." title="Rövid megjegyzés a vevőhöz" />` : ''}</td>
@@ -113,7 +114,7 @@ export async function render(el, api) {
     return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}">${gyarak.map(({ t, g }, i) => `
       <tr data-gyar="${t.id}" class="${s.legolcsobb === t.id ? 'legolcsobb' : ''} ${i ? '' : 'elso'}">
         ${fej(i)}
-        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${g.szokasos ? 'Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}</td>
+        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${g.szokasos ? 'Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}${t.telepules ? ` <span class="muted">(${esc(t.telepules)})</span>` : ''}</td>
         <td class="jobb ${g.kitalalt ? 'becsult-ar' : ''}" title="${esc(`${g.gyariTol ? datumHu(g.gyariTol) + '-tól' : ''}${g.kitalalt ? ', BECSÜLT ár (nincs még valódi gyári ár)' : ''}`)}">${n0(g.gyari)}${g.kitalalt ? '<span class="becsult">*</span>' : ''}</td>
         <td class="jobb"><input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" /></td>
         <td class="jobb"><input class="km ${g.km == null && !sajat ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="${sajat ? '' : 'km?'}"
@@ -130,7 +131,7 @@ export async function render(el, api) {
     return `<th class="rendezheto ${aktiv ? 'aktiv' : ''}" data-rendez="${kulcs}" title="Rendezés e szerint">${cim}<span class="nyil">${aktiv ? (rendezes.irany === 'le' ? ' ▼' : ' ▲') : ''}</span></th>`;
   };
 
-  const OSZLOPOK = 12;
+  const OSZLOPOK = 13;
   function tabla() {
     if (!adat.sorok.length) {
       q('#bTabla').innerHTML = `<div class="kartya"><strong>A Biblia még üres.</strong>
@@ -145,7 +146,7 @@ export async function render(el, api) {
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
         <strong>félkövér</strong> gyár = ${FELKOVER_GYAR === 'legolcsobb' ? 'a legolcsóbb (legfelső)' : 'Robi árlistájában innen'}; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
-        <thead><tr>${fejRendez('telepules', 'Település')}${fejRendez('nev', 'Vevő')}<th>Megjegyzés</th><th>Termék</th><th>Telephely</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
+        <thead><tr><th>Jegyzet</th>${fejRendez('telepules', 'Település')}${fejRendez('nev', 'Vevő')}<th>Megjegyzés</th><th>Termék</th><th>Gyár</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
           <th class="jobb">Km</th><th class="jobb">Szállítási<br>ktg.</th><th class="jobb">Számlázási<br>ár</th><th>Fuvarozás<br>módja</th><th></th></tr></thead>
         ${html || `<tbody><tr><td colspan="${OSZLOPOK}" class="muted">Nincs találat.</td></tr></tbody>`}
       </table></div>`;
