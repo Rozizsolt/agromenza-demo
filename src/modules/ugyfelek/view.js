@@ -10,6 +10,8 @@ export async function render(el, api) {
   let ugyfelek = await api.adat('ugyfelek', 'lista');
   let valasztott = null;
   let szuro = '';
+  let inaktivakIs = false;
+  const MAGYARAZ = { 1: 'Látszik a Bibliában.', 0: 'Inaktív: nem látszik a Bibliában és a választólistákban, a rendelései megmaradnak.' };
 
   el.innerHTML = `
     <h1>Ügyfelek</h1>
@@ -17,7 +19,8 @@ export async function render(el, api) {
     <div class="ugyfel-oldal">
       <div class="ugyfel-lista-keret">
         <div class="form"><input id="uSzuro" placeholder="Keresés (név, település, jegyzet)..." style="flex:1" /></div>
-        <button class="btn kicsi" id="uUj" style="margin-bottom:8px">+ Új ügyfél</button>
+        <div class="ugyfel-lista-eszkoz"><button class="btn kicsi" id="uUj">+ Új ügyfél</button>
+          <label class="pipa-sor"><input type="checkbox" id="uInaktiv" /> Inaktívak is</label></div>
         <div class="muted kis" id="uDb"></div>
         <ul class="ugyfel-lista" id="uLista"></ul>
       </div>
@@ -28,12 +31,14 @@ export async function render(el, api) {
 
   function listaRajzol() {
     const sz = norm(szuro);
-    const lat = ugyfelek.filter((u) => !sz || norm(`${u.nev} ${u.telepules} ${u.kod ?? ''}`).includes(sz));
-    el.querySelector('#uDb').textContent = `${lat.length} ügyfél`;
-    listaEl.innerHTML = lat.map((u) => `<li><button type="button" data-id="${u.id}" class="${u.id === valasztott ? 'aktiv' : ''}">
-      <span>${esc(u.nev)}</span><span class="muted kis">${esc([u.telepules, u.kod].filter(Boolean).join(' · '))}</span></button></li>`).join('');
+    const lat = ugyfelek.filter((u) => (inaktivakIs || Number(u.aktiv)) && (!sz || norm(`${u.nev} ${u.telepules} ${u.kod ?? ''}`).includes(sz)));
+    const inakt = ugyfelek.filter((u) => !Number(u.aktiv)).length;
+    el.querySelector('#uDb').textContent = `${lat.length} ügyfél${inakt && !inaktivakIs ? ` (+ ${inakt} inaktív, rejtve)` : ''}`;
+    listaEl.innerHTML = lat.map((u) => `<li><button type="button" data-id="${u.id}" class="${u.id === valasztott ? 'aktiv' : ''} ${Number(u.aktiv) ? '' : 'inaktiv'}">
+      <span>${esc(u.nev)}${Number(u.aktiv) ? '' : ' <span class="cimke szurke">inaktív</span>'}</span><span class="muted kis">${esc([u.telepules, u.kod].filter(Boolean).join(' · '))}</span></button></li>`).join('');
   }
   listaRajzol();
+  el.querySelector('#uInaktiv').addEventListener('change', (e) => { inaktivakIs = e.target.checked; listaRajzol(); });
   el.querySelector('#uSzuro').addEventListener('input', (e) => { szuro = e.target.value; listaRajzol(); });
   listaEl.addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) megnyit(Number(b.dataset.id)); });
 
@@ -76,6 +81,11 @@ export async function render(el, api) {
     adatEl.innerHTML = `
       <h2 style="margin-top:0">${esc(u.nev)}</h2>
       <div class="kartya" data-csoport="ugyfel">
+        <div class="ugyfel-allapot">
+          <label class="pipa-sor"><input type="checkbox" data-mezo="aktiv" ${Number(u.aktiv) ? 'checked' : ''} /> Aktív</label>
+          <span class="muted kis" id="aktivMagyaraz">${MAGYARAZ[Number(u.aktiv) ? 1 : 0]}</span>
+          <button type="button" class="btn secondary kicsi" id="uTorol">Végleges törlés</button>
+        </div>
         <strong>Alapadatok</strong>
         <div class="ugyfel-sor">
           ${mezo('nev', 'Név', u.nev, { szel: '300px' })}
@@ -132,12 +142,31 @@ export async function render(el, api) {
           // a „ugyanaz, mint a számlázási” címek is frissüljenek
           adatEl.querySelectorAll(`.ugyfel-cim input.ro[data-mezo="${m.slice(7)}"]`).forEach((i) => { i.value = e.target.value; });
         }
-        if (['nev', 'telepules', 'kod'].includes(m)) {
+        if (m === 'aktiv') adatEl.querySelector('#aktivMagyaraz').textContent = MAGYARAZ[ertek ? 1 : 0];
+        if (['nev', 'telepules', 'kod', 'aktiv'].includes(m)) {
           ugyfelek = await api.adat('ugyfelek', 'lista'); listaRajzol();
           if (m === 'nev') adatEl.querySelector('h2').textContent = e.target.value;
         }
       } catch (err) { uzenet(err.message, true); await megnyit(id); }
     }));
+
+    // Végleges törlés: csak rendelés nélküli ügyfélnél (az adatréteg is ellenőrzi).
+    adatEl.querySelector('#uTorol').onclick = async () => {
+      if (r.rendelesDb > 0) {
+        uzenet(`Ennek az ügyfélnek már ${r.rendelesDb} rendelése van, ezért nem törölhető. Vegye ki az „Aktív” pipát.`, true);
+        return;
+      }
+      const biblia = r.termekek.length ? ` A Bibliából is törlődik ${r.termekek.length} sora.` : '';
+      if (!confirm(`Biztosan véglegesen törli: ${u.nev}?${biblia}\n\nEz nem vonható vissza.`)) return;
+      try {
+        await api.adat('ugyfelek', 'torol', id);
+        uzenet('Az ügyfél törölve.');
+        ugyfelek = await api.adat('ugyfelek', 'lista');
+        valasztott = null;
+        listaRajzol();
+        adatEl.innerHTML = '<p class="muted">Válasszon ügyfelet a listából.</p>';
+      } catch (err) { uzenet(err.message, true); }
+    };
 
     // Szállítási címek
     const cimekEl = adatEl.querySelector('#cimek');

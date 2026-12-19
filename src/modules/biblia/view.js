@@ -74,7 +74,8 @@ export async function render(el, api) {
     const szavak = norm(allapot.keres).split(/\s+/).filter(Boolean);
     const elojel = rendezes.irany === 'le' ? -1 : 1;
     const f = RENDEZES[rendezes.kulcs] || RENDEZES.telepules;
-    return adat.sorok.filter((s) => (!allapot.termek || String(s.termek_id) === allapot.termek)
+    // termékre szűrve a termék nélküli (üres) vevők nem látszanak
+    return [...adat.sorok, ...(allapot.termek ? [] : adat.uresUgyfelek || [])].filter((s) => (!allapot.termek || String(s.termek_id) === allapot.termek)
       && szavak.every((w) => [s.nev, s.telepules, s.kod, s.termek, s.ugyfelMegjegyzes].some((m) => norm(m).includes(w))))
       .sort((a, b) => elojel * f(a, b) || a.ugyfel_id - b.ugyfel_id || abc.compare(a.termek, b.termek));
   }
@@ -99,13 +100,17 @@ export async function render(el, api) {
 
   // Egy ügyfél-termék csoport: <tbody>, soronként egy gyár.
   function csoportHtml(s, elsoAzUgyfelnel) {
-    const gyarak = gyarSorai(s);
+    const gyarak = s.ures ? [] : gyarSorai(s);
     const fej = (i) => `
       <td class="telepules">${elsoAzUgyfelnel && i === 0 ? esc(s.telepules) : ''}</td>
       <td class="nev">${elsoAzUgyfelnel && i === 0 ? esc(s.nev) : ''}</td>
       <td class="jegyzet">${elsoAzUgyfelnel && i === 0 ? esc(s.kod || '') : ''}</td>
       <td class="ugyfel-megj">${elsoAzUgyfelnel && i === 0 ? `<input class="ugyfel-megj" value="${esc(s.ugyfelMegjegyzes)}" placeholder="megjegyzés..." title="Rövid megjegyzés a vevőhöz" />` : ''}</td>
       <td class="termek">${i === 0 ? esc(s.termek) + (s.fuvarozo || s.megjegyzes ? `<div class="muted kis">${esc([s.fuvarozo, s.megjegyzes].filter(Boolean).join(' · '))}</div>` : '') : ''}</td>`;
+    if (s.ures)
+      return `<tbody data-ugyfel="${s.ugyfel_id}" class="uj-ugyfel ures-ugyfel"><tr>${fej(0).replace('<td class="termek"></td>', '')}
+        <td class="termek"><button class="btn secondary kicsi uj-termek" title="Termék hozzáadása ennek a vevőnek">+ Termék</button></td>
+        <td colspan="8" class="muted kis">Még nincs terméke a Bibliában.</td></tr></tbody>`;
     if (!gyarak.length)
       return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}"><tr>${fej(0)}
         <td colspan="8" class="muted">Ehhez a termékhez egy gyárból sincs ár ezen a napon (Termékek oldal).</td></tr></tbody>`;
@@ -133,7 +138,7 @@ export async function render(el, api) {
 
   const OSZLOPOK = 13;
   function tabla() {
-    if (!adat.sorok.length) {
+    if (!adat.sorok.length && !(adat.uresUgyfelek || []).length) {
       q('#bTabla').innerHTML = `<div class="kartya"><strong>A Biblia még üres.</strong>
         <p>Robi árlistájának betöltése után itt lesz minden ügyfél, aki valaha rendelt, a rendelt termékeivel. Új sort a „+ Új sor” gombbal is fel lehet venni.</p></div>`;
       return;
@@ -142,7 +147,7 @@ export async function render(el, api) {
     let elozo = null; // minden sor látszik (Zsolt, 12-13), nincs felső korlát
     const html = sorok.map((s) => { const elso = s.ugyfel_id !== elozo; elozo = s.ugyfel_id; return csoportHtml(s, elso); }).join('');
     q('#bTabla').innerHTML = `
-      <p class="muted kis" style="margin:4px 0 6px">${new Set(sorok.map((s) => s.ugyfel_id)).size} ügyfél, ${sorok.length} termék.
+      <p class="muted kis" style="margin:4px 0 6px">${new Set(sorok.map((s) => s.ugyfel_id)).size} ügyfél, ${sorok.filter((s) => !s.ures).length} termék.
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
         <strong>félkövér</strong> gyár = ${FELKOVER_GYAR === 'legolcsobb' ? 'a legolcsóbb (legfelső)' : 'Robi árlistájában innen'}; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
@@ -201,6 +206,18 @@ export async function render(el, api) {
 
   const tablaEl = q('#bTabla');
   tablaEl.addEventListener('change', async (e) => {
+    // Termék nélküli vevő üres sora: csak a megjegyzése írható.
+    const ures = e.target.closest('tbody[data-ugyfel]');
+    if (ures && e.target.classList.contains('ugyfel-megj')) {
+      const ugyfelId = Number(ures.dataset.ugyfel);
+      try {
+        await api.adat('biblia', 'ugyfelMegjegyzesMent', ugyfelId, e.target.value);
+        const u = (adat.uresUgyfelek || []).find((x) => x.ugyfel_id === ugyfelId);
+        if (u) u.ugyfelMegjegyzes = e.target.value.trim();
+        uzenet('Megjegyzés mentve.');
+      } catch (err) { uzenet(err.message, true); }
+      return;
+    }
     const tb = e.target.closest('tbody[data-sor]');
     if (!tb) return;
     const id = Number(tb.dataset.sor);
@@ -239,6 +256,12 @@ export async function render(el, api) {
   });
   tablaEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
   tablaEl.addEventListener('click', (e) => {
+    // üres vevő sorából: az Új sor panel a vevővel előre kitöltve
+    if (e.target.classList.contains('uj-termek')) {
+      panel = 'uj';
+      ujSorPanel(Number(e.target.closest('tbody').dataset.ugyfel));
+      return;
+    }
     if (!e.target.classList.contains('rendel')) return;
     const s = adat.sorok.find((x) => x.id === Number(e.target.closest('tbody').dataset.sor));
     rendelesAblak(api, s, adat.telephelyek, Number(e.target.closest('tr').dataset.gyar));
@@ -246,7 +269,8 @@ export async function render(el, api) {
 
   // ---------- Új sor panel ----------
 
-  async function ujSorPanel() {
+  // ugyfelId: előre kiválasztott vevő (a termék nélküli vevő „+ Termék” gombjából).
+  async function ujSorPanel(ugyfelId = null) {
     const p = q('#bPanel');
     const ugyfelek = await api.adat('biblia', 'ugyfelek');
     p.innerHTML = `<div class="kartya">
@@ -267,8 +291,9 @@ export async function render(el, api) {
         <label>Árrés (Ft/t)<input id="ujArres" style="width:120px" /></label>
         <button class="btn" id="ujMent">Hozzáadás</button>
       </div></div>`;
-    kereso({ el: p.querySelector('#ujUgyfel'), elemek: ugyfelek, mezok: ['nev', 'telepules', 'kod'], azonosito: 'ujUgyfelId',
+    kereso({ el: p.querySelector('#ujUgyfel'), elemek: ugyfelek, mezok: ['nev', 'telepules', 'kod'], azonosito: 'ujUgyfelId', kezdo: ugyfelId,
       cimke: (u) => `${u.nev} (${u.telepules})` });
+    if (ugyfelId) { p.scrollIntoView({ block: 'start', behavior: 'smooth' }); p.querySelector('#ujTermek').focus(); }
     p.querySelector('#ujUgyfelUj').onchange = (e) => {
       p.querySelector('#ujUgyfelMezok').hidden = !e.target.checked;
       p.querySelector('#ujUgyfel').style.opacity = e.target.checked ? 0.4 : 1;
