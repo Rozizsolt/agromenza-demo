@@ -348,7 +348,7 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
   const ma_ = ma();
   const ez = hetfo(new Date());
   const hetek = Array.from({ length: 12 }, (_, i) => het(eltol(ez, 7 * i)));
-  const all = { tonna: allapot.tonna, telephelyId: s.gyarak[gyarId]?.vegar != null ? gyarId : s.legolcsobb, arDatum: allapot.datum, sor: s };
+  const all = { tonna: s.modTonna ?? allapot.tonna, telephelyId: s.gyarak[gyarId]?.vegar != null ? gyarId : s.legolcsobb, arDatum: allapot.datum, sor: s };
   // Ha közben új nap kezdődött (és a dátumot nem kézzel választották), a mai áron rögzítünk.
   const napValtott = !allapot.kezi && all.arDatum !== ma_;
   if (napValtott) all.arDatum = ma_;
@@ -394,7 +394,7 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
 
   async function ujraszamol() {
     try {
-      all.sor = await api.adat('biblia', 'sor', s.id, { datum: all.arDatum, tonna: all.tonna });
+      all.sor = await api.adat('biblia', 'sor', s.id, { datum: all.arDatum, tonna: all.tonna, rendeles: true });
       if (!all.sor.gyarak[all.telephelyId]?.vegar) all.telephelyId = all.sor.legolcsobb;
       gyarak();
     } catch (e) { uzenet(e.message, true); }
