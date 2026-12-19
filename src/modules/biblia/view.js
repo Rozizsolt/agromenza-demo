@@ -37,6 +37,7 @@ export async function render(el, api) {
       <label>Termék<select id="bTermek"><option value="">Mind</option></select></label>
       <label class="pipa"><input type="checkbox" id="bLegolcsobb" ${allapot.csakLegolcsobb ? 'checked' : ''} /> csak a legolcsóbb gyár</label>
       <div class="biblia-gombok">
+        <button class="btn secondary" id="bExcel" title="A képernyőn látszó sorok Excelben, Robi eredeti árlistájának formájában (fekvő, minden oldalon fejléc)">Exportálás Excelbe</button>
         <button class="btn secondary" id="bGyari">Gyári árak</button>
         <button class="btn secondary" id="bUj">+ Új sor</button>
       </div>
@@ -119,7 +120,7 @@ export async function render(el, api) {
     return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}">${gyarak.map(({ t, g }, i) => `
       <tr data-gyar="${t.id}" class="${s.legolcsobb === t.id ? 'legolcsobb' : ''} ${i ? '' : 'elso'}">
         ${fej(i)}
-        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${g.szokasos ? 'Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}${t.telepules ? ` <span class="muted">(${esc(t.telepules)})</span>` : ''}</td>
+        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${esc(t.telepules || '')}${g.szokasos ? ' – Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}</td>
         <td class="jobb ${g.kitalalt ? 'becsult-ar' : ''}" title="${esc(`${g.gyariTol ? datumHu(g.gyariTol) + '-tól' : ''}${g.kitalalt ? ', BECSÜLT ár (nincs még valódi gyári ár)' : ''}`)}">${n0(g.gyari)}${g.kitalalt ? '<span class="becsult">*</span>' : ''}</td>
         <td class="jobb"><input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" /></td>
         <td class="jobb"><input class="km ${g.km == null && !sajat ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="${sajat ? '' : 'km?'}"
@@ -203,6 +204,22 @@ export async function render(el, api) {
   // A gyári árak a Törzsadatok oldalon szerkeszthetők.
   q('#bGyari').addEventListener('click', () => document.dispatchEvent(new CustomEvent('agromenza:megnyit', { detail: 'termekek' })));
   q('#bUj').addEventListener('click', () => { panel = panel === 'uj' ? null : 'uj'; panel ? ujSorPanel() : (q('#bPanel').innerHTML = ''); });
+
+  // Excel: a képernyőn látszó (szűrt, rendezett) sorok, Robi eredeti árlistájának formájában (excel.js).
+  q('#bExcel').addEventListener('click', async () => {
+    if (!adat) return;
+    const sorok = szurt().filter((s) => !s.ures).flatMap((s) => gyarSorai(s).filter(({ g }) => g.vegar != null).map(({ t, g }) => ({
+      ugyfel_id: s.ugyfel_id, telepules: s.telepules, nev: s.nev, kod: s.kod, termek: s.termek, gyar: t.nev,
+      alapar: g.gyari, arres: s.arres, km: g.km, szallitas: g.szallitas, vegar: g.vegar, mod: s.fuvar_mod || s.termekAlapMod || '',
+    })));
+    const gomb = q('#bExcel');
+    gomb.disabled = true;
+    try {
+      const e = await api.invoke('modul:biblia-excel', sorok, allapot.datum);
+      if (!e.ok) { uzenet(e.hiba, true); return; }
+      uzenet(`Excel elkészült: ${e.tetelek} tétel, ${e.oldalak} oldal.`);
+    } finally { gomb.disabled = false; }
+  });
 
   const tablaEl = q('#bTabla');
   tablaEl.addEventListener('change', async (e) => {
