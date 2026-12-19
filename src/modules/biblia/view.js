@@ -64,8 +64,6 @@ export async function render(el, api) {
   function jelzes() {
     const ma_ = ma();
     const reszek = [];
-    if (adat.ideiglenesSzallitas)
-      reszek.push('A <strong>szállítási díj ideiglenes</strong> (km × 50 Ft/t), a valódi szabály (termék, tonna, távolság) később kerül be.');
     if (allapot.datum !== ma_)
       reszek.push(`A <strong>${datumHu(allapot.datum)}</strong> napon érvényes árak látszanak. Az itt beírt árrés ettől a naptól érvényes.`);
     q('#bJelzes').innerHTML = reszek.length ? `<p class="biblia-jelzes">${reszek.join('<br>')}</p>` : '';
@@ -120,7 +118,7 @@ export async function render(el, api) {
     return `<tbody data-sor="${s.id}" class="${elsoAzUgyfelnel ? 'uj-ugyfel' : ''}">${gyarak.map(({ t, g }, i) => `
       <tr data-gyar="${t.id}" class="${s.legolcsobb === t.id ? 'legolcsobb' : ''} ${i ? '' : 'elso'}">
         ${fej(i)}
-        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${esc(t.telepules || '')}${g.szokasos ? ' – Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}</td>
+        <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${esc(t.telepules || '')}${g.szokasos ? ' – Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}${t.telepules ? `<div class="muted kis gyar-telepules">(${esc(t.telepules)})</div>` : ''}</td>
         <td class="jobb ${g.kitalalt ? 'becsult-ar' : ''}" title="${esc(`${g.gyariTol ? datumHu(g.gyariTol) + '-tól' : ''}${g.kitalalt ? ', BECSÜLT ár (nincs még valódi gyári ár)' : ''}`)}">${n0(g.gyari)}${g.kitalalt ? '<span class="becsult">*</span>' : ''}</td>
         <td class="jobb"><input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" /></td>
         <td class="jobb"><input class="km ${g.km == null && !sajat ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="${sajat ? '' : 'km?'}"
