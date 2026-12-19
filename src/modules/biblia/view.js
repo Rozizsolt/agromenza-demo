@@ -348,10 +348,10 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
   const ma_ = ma();
   const ez = hetfo(new Date());
   const hetek = Array.from({ length: 12 }, (_, i) => het(eltol(ez, 7 * i)));
-  const all = { tonna: s.modTonna ?? allapot.tonna, telephelyId: s.gyarak[gyarId]?.vegar != null ? gyarId : s.legolcsobb, arDatum: allapot.datum, sor: s };
-  // Ha közben új nap kezdődött (és a dátumot nem kézzel választották), a mai áron rögzítünk.
-  const napValtott = !allapot.kezi && all.arDatum !== ma_;
-  if (napValtott) all.arDatum = ma_;
+  // Az ár a szállítás napján érvényes áron számolódik; amíg a nap nem ismert, a szállítási hét első napján (de legkorábban ma) érvényes az előzetes ár.
+  const arNapHet = (hetTol) => (hetTol > ma_ ? hetTol : ma_);
+  const all = { tonna: s.modTonna ?? allapot.tonna, telephelyId: s.gyarak[gyarId]?.vegar != null ? gyarId : s.legolcsobb, arDatum: arNapHet(hetek[1].tol), sor: s };
+  const napValtott = all.arDatum !== allapot.datum; // az ablak árai más napra szólnak, mint a Biblia képernyő
 
   const hatter = document.createElement('div');
   hatter.className = 'ablak-hatter';
@@ -363,7 +363,7 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
       <label>Megrendelés leadásának napja<input type="date" id="rLeadas" value="${ma_}" /></label>
       <label>Szállítás hete<select id="rHet">${hetek.map((h, i) => `<option value="${h.tol}" ${i === 1 ? 'selected' : ''}>${esc(h.cimke)}${i === 0 ? ' – ez a hét' : i === 1 ? ' – jövő hét' : ''}</option>`).join('')}</select></label>
     </div>
-    <p class="muted kis" style="margin:0 0 6px">A pontos szállítási nap később, a Rendelések oldalon adható meg. Az árak a ${datumHu(all.arDatum)} napon érvényes áron rögzülnek.</p>
+    <p class="muted kis" style="margin:0 0 6px">A pontos szállítási nap később, a Rendelések oldalon adható meg. <strong id="rArNap">Előzetes ár: a ${datumHu(all.arDatum)} napon érvényes áron.</strong> A szállítás napjának megadásakor a program újraszámolja, a végleges rendelés ára rögzül.</p>
     <table class="belso gyar-valaszto"><thead><tr><th></th><th>Gyár</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th><th class="jobb">Szállítás</th><th class="jobb">km</th><th>Fuvarozás</th><th class="jobb">Számlázási ár</th><th class="jobb">Összesen</th></tr></thead>
       <tbody id="rGyarak"></tbody></table>
     <label style="margin-top:12px">Megjegyzés<input id="rMegj" placeholder="nem kötelező" /></label>
@@ -406,6 +406,11 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
   q('#rMegse').onclick = bezar;
   hatter.addEventListener('mousedown', (e) => { if (e.target === hatter) bezar(); });
   q('#rGyarak').addEventListener('change', (e) => { if (e.target.name === 'rGyar') { all.telephelyId = Number(e.target.value); gyarak(); } });
+  q('#rHet').addEventListener('change', (e) => {
+    all.arDatum = arNapHet(e.target.value);
+    q('#rArNap').textContent = `Előzetes ár: a ${datumHu(all.arDatum)} napon érvényes áron.`;
+    ujraszamol();
+  });
   q('#rTonna').addEventListener('change', (e) => {
     const t = parseSzam(e.target.value);
     if (!(t > 0)) { uzenet('A tonna legyen pozitív szám.', true); e.target.value = szam(all.tonna); return; }
@@ -419,7 +424,7 @@ function rendelesAblak(api, s, telephelyek, gyarId) {
     try {
       await api.adat('rendelesek', 'letrehoz', {
         sorId: s.id, telephelyId: all.telephelyId, tonna: all.tonna,
-        leadas_napja: q('#rLeadas').value, szallitasi_het: q('#rHet').value, ar_datum: all.arDatum, megjegyzes: q('#rMegj').value,
+        leadas_napja: q('#rLeadas').value, szallitasi_het: q('#rHet').value, megjegyzes: q('#rMegj').value,
       });
       const h = het(datumbol(q('#rHet').value));
       uzenet(`Rendelés rögzítve: ${h.ev}. ${h.szam}. hét.`);

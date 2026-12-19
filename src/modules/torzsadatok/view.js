@@ -1,6 +1,6 @@
 // Fuvarozás képernyő (helyőrző, Zsolt később bővíti). Itt NINCS SQL.
 // (A modul azonosítója történeti okból „torzsadatok”: a fuvarozok tábla ennek a migrációja.)
-import { esc, parseSzam, uzenet } from '../../renderer/lib/seged.js';
+import { esc, parseSzam, uzenet, ma } from '../../renderer/lib/seged.js';
 import { szerkesztoLista, muveletekModulbol } from '../../renderer/lib/lista.js';
 
 export async function render(el, api) {
@@ -73,8 +73,9 @@ async function fuvar(api, el) {
 // A díjtáblák: típusonként (Hurkás) és érvényességi naponként; a díjak helyben átírhatók, új napra másolható.
 async function dijak(api, el) {
   const tablak = await api.adat('torzsadatok', 'dijTablak');
+  const maiNap = ma();
   const ft = (n) => Number(n).toLocaleString('hu-HU');
-  el.innerHTML = tablak.map((t) => `<details class="kartya" ${t === tablak[0] ? 'open' : ''}><summary><strong>${esc(t.tipus)}</strong> – érvényes ${esc(t.ervenyes_tol)} naptól · a teljes ${t.kamion_t} t-os kamionra</summary>
+  el.innerHTML = tablak.map((t) => `<details class="kartya" ${t === tablak[0] ? 'open' : ''}><summary><strong>${esc(t.tipus)}</strong> – érvényes ${esc(t.ervenyes_tol)} naptól · a teljes ${t.kamion_t} t-os kamionra${t.ervenyes_tol > maiNap ? ` <button class="btn kicsi secondary" data-torol-tabla="${esc(t.tipus)}|${esc(t.ervenyes_tol)}">Törlés</button> <span class="muted kis">(még nem érvényes)</span>` : ''}</summary>
       <table class="belso" style="width:auto"><thead><tr><th>Km-től</th><th>Km-ig</th><th>Díj</th><th>Egység</th></tr></thead><tbody>
       ${t.sorok.map((s) => `<tr><td class="jobb">${s.km_tol}</td><td class="jobb">${s.km_ig >= 100000 ? '∞' : s.km_ig}</td><td><input data-dij="${s.id}" value="${ft(s.dij)}" style="width:90px;text-align:right" /></td><td class="muted">${esc(s.egyseg)}</td></tr>`).join('')}
       </tbody></table></details>`).join('') + `
@@ -86,6 +87,15 @@ async function dijak(api, el) {
     const d = parseSzam(e.target.value);
     if (d == null || Number.isNaN(d)) { uzenet('A díj szám legyen.', true); return dijak(api, el); }
     try { await api.adat('torzsadatok', 'dijModosit', Number(e.target.dataset.dij), d); e.target.value = ft(d); uzenet('Mentve.'); }
+    catch (err) { uzenet(err.message || String(err), true); }
+  };
+  el.onclick = async (e) => {
+    const k = e.target.dataset?.torolTabla;
+    if (!k) return;
+    e.preventDefault();
+    const [tipus, nap] = k.split('|');
+    if (!confirm(`Biztosan törli a(z) ${nap} naptól érvényes „${tipus}” díjtáblát?`)) return;
+    try { await api.adat('torzsadatok', 'dijTablaTorol', tipus, nap); uzenet('Törölve.'); await dijak(api, el); }
     catch (err) { uzenet(err.message || String(err), true); }
   };
   el.querySelector('#dUj').onclick = async () => {

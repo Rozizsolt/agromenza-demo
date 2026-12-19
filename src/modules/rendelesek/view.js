@@ -7,6 +7,15 @@ const szamF = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 });
 const n0 = (x) => (x == null ? '–' : szamF.format(Math.round(x)));
 const datumHu = (s) => (s ? s.replace(/-/g, '. ') + '.' : '');
 
+// Az ár állapota a soron: előzetes (a szállítás napja még nincs meg), árváltozás a héten, megváltozott ár (régi → új).
+function arJelzes(r) {
+  const reszek = [];
+  if (r.elozetes) reszek.push('<div class="muted kis">előzetes ár</div>');
+  if (r.arValtozasNap) reszek.push(`<div class="kis" style="background:#fff3cd;color:#7a5b00;padding:2px 6px;border-radius:4px;white-space:normal;text-align:left;min-width:170px">⚠ A héten (${esc(datumHu(r.arValtozasNap))}-tól) árváltozás van, a pontos ár a szállítás napjától függ.</div>`);
+  if (r.regi_egysegar != null && Math.round(r.regi_egysegar) !== Math.round(r.egysegar)) reszek.push(`<div class="kis" style="color:#b3261e">ár változott: régi ${n0(r.regi_egysegar)} → új ${n0(r.egysegar)} Ft/t</div>`);
+  return reszek.join('');
+}
+
 let valasztott = eltol(hetfo(new Date()), 7); // alapból a jövő hét
 
 export async function render(el, api) {
@@ -19,7 +28,7 @@ export async function render(el, api) {
       <button class="btn secondary kicsi" id="rEz">Ez a hét</button>
       <button class="btn secondary kicsi" id="rJovo">Jövő hét</button>
     </div>
-    <p class="muted kis">Új rendelés a Biblia oldalon, a sor melletti „Rendelés” gombbal készül. A szállítás pontos napja és a járatszám később adható meg; a rendelés csak akkor <strong>végleges</strong>, ha mindkettő megvan, addig <strong>függőben</strong> van.</p>
+    <p class="muted kis">Új rendelés a Biblia oldalon, a sor melletti „Rendelés” gombbal készül. A szállítás pontos napja és a járatszám később adható meg; a rendelés csak akkor <strong>végleges</strong>, ha mindkettő megvan, addig <strong>függőben</strong> van. Az ár a szállítás napján érvényes áron számolódik: amíg a nap nincs meg, <strong>előzetes</strong> (a hét első napján érvényes) ár látszik, a nap megadásakor magától újraszámolódik, a végleges rendelés ára pedig rögzül.</p>
     <div id="rLista"></div>`;
   const q = (s) => el.querySelector(s);
 
@@ -40,7 +49,7 @@ export async function render(el, api) {
           <div class="csempe"><div class="szam">${adat.sorok.length - fuggo}</div>végleges</div>
           <div class="csempe"><div class="szam">${fuggo}</div>függőben (nap vagy járatszám hiányzik)</div></div>
         <table class="rendelesek"><thead><tr>
-          <th>Állapot</th><th>Leadva</th><th>Szállítás napja</th><th>Járatszám</th><th>Ügyfél</th><th>Termék</th><th>Gyár</th><th class="jobb">Tonna</th>
+          <th>Állapot</th><th>Leadva</th><th>Szállítás napja</th><th>Járatszám</th><th>Szállító</th><th>Ügyfél</th><th>Termék</th><th>Gyár</th><th class="jobb">Tonna</th>
           <th class="jobb">Végár Ft/t</th><th class="jobb">Összesen</th><th>Megjegyzés</th><th></th></tr></thead>
           <tbody>${adat.sorok.map((r) => `<tr data-id="${r.id}" class="${r.vegleges ? '' : 'kiosztatlan'}">
             <td>${r.vegleges ? '<span class="allapot vegleges">Végleges</span>' : `<span class="allapot fuggo" title="Hiányzik: ${esc(hiany(r))}">Függőben</span><div class="muted kis">hiányzik: ${esc(hiany(r))}</div>`}</td>
@@ -48,11 +57,13 @@ export async function render(el, api) {
             <td><select data-m="szallitas_napja" class="${r.szallitas_napja ? '' : 'hianyzik'}"><option value="">még nem tudni</option>
               ${napok.map((n) => `<option value="${n}" ${r.szallitas_napja === n ? 'selected' : ''}>${esc(datumNappal(n))}</option>`).join('')}</select></td>
             <td><input data-m="jaratszam" class="${String(r.jaratszam || '').trim() ? '' : 'hianyzik'}" value="${esc(r.jaratszam || '')}" placeholder="járatszám" style="width:110px" /></td>
+            <td><select data-m="fuvarozo_id" class="${r.fuvarozo_id ? '' : 'hianyzik'}"><option value="">válasszon…</option>
+              ${r.lehetFuvarozok.map((f) => `<option value="${f.id}" ${r.fuvarozo_id === f.id ? 'selected' : ''}>${esc(f.nev)}</option>`).join('')}</select></td>
             <td>${esc(r.ugyfel)}<div class="muted kis">${esc(r.telepules)}</div></td>
             <td>${esc(r.termek)}</td>
             <td>${esc(r.gyar || '–')}${r.fuvar_mod ? `<div class="muted kis">${esc(r.fuvar_mod)}</div>` : ''}</td>
             <td class="jobb"><input data-m="tonna" value="${esc(szam(r.tonna))}" style="width:80px;text-align:right" /></td>
-            <td class="jobb" title="${esc(`Gyári ár ${n0(r.gyari_ar)} + árrés ${n0(r.arres)} + szállítás ${n0(r.szallitas)} (${r.km ?? '?'} km), ${datumHu(r.ar_datum)} napi áron`)}">${n0(r.egysegar)}</td>
+            <td class="jobb" title="${esc(`Gyári ár ${n0(r.gyari_ar)} + árrés ${n0(r.arres)} + szállítás ${n0(r.szallitas)} (${r.km ?? '?'} km), ${datumHu(r.ar_datum)} napi áron`)}">${n0(r.egysegar)}${arJelzes(r)}</td>
             <td class="jobb">${r.egysegar == null ? '–' : ft(r.egysegar * r.tonna)}</td>
             <td><input data-m="megjegyzes" value="${esc(r.megjegyzes || '')}" style="width:140px" /></td>
             <td class="gombok"><button class="btn kicsi secondary athelyez" title="Másik hétre">Másik hét</button>
