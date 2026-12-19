@@ -43,6 +43,7 @@ export async function render(el, api) {
     const napok = Array.from({ length: 7 }, (_, i) => eltol(datumbol(h.tol), i)).map((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
     const osszT = adat.sorok.reduce((a, r) => a + Number(r.tonna), 0);
     const fuggo = adat.sorok.filter((r) => !r.vegleges).length;
+    const hibas = adat.sorok.filter((r) => r.jaratHiba).length;
     const hiany = (r) => [!r.szallitas_napja && 'nap', !String(r.jaratszam || '').trim() && 'járatszám'].filter(Boolean).join(' és ');
     q('#rLista').innerHTML = !adat.sorok.length
       ? '<div class="kartya muted">Erre a hétre még nincs rendelés.</div>'
@@ -50,16 +51,16 @@ export async function render(el, api) {
           <div class="csempe"><div class="szam">${adat.sorok.length}</div>rendelés</div>
           <div class="csempe"><div class="szam">${szam(osszT)}</div>tonna</div>
           <div class="csempe"><div class="szam">${adat.sorok.length - fuggo}</div>végleges</div>
-          <div class="csempe"><div class="szam">${fuggo}</div>függőben (nap vagy járatszám hiányzik)</div></div>
+          <div class="csempe"><div class="szam">${fuggo}</div>függőben (nap vagy járatszám hiányzik${hibas ? `, ${hibas} hibás járatszám` : ''})</div></div>
         <table class="rendelesek"><thead><tr>
           <th>Állapot</th><th>Leadva</th><th>Szállítás napja</th><th>Járatszám</th><th>Szállító</th><th>Ügyfél</th><th>Termék</th><th>Gyár</th><th class="jobb">Tonna</th>
           <th class="jobb">Végár Ft/t</th><th class="jobb">Összesen</th><th>Megjegyzés</th><th></th></tr></thead>
           <tbody>${adat.sorok.map((r) => `<tr data-id="${r.id}" class="${r.vegleges ? '' : 'kiosztatlan'}">
-            <td>${r.vegleges ? '<span class="allapot vegleges">Végleges</span>' : `<span class="allapot fuggo" title="Hiányzik: ${esc(hiany(r))}">Függőben</span><div class="muted kis">hiányzik: ${esc(hiany(r))}</div>`}</td>
+            <td>${r.vegleges ? '<span class="allapot vegleges">Végleges</span>' : `<span class="allapot fuggo" title="${esc(hiany(r) ? 'Hiányzik: ' + hiany(r) : r.jaratHiba || '')}">Függőben</span>${hiany(r) ? `<div class="muted kis">hiányzik: ${esc(hiany(r))}</div>` : ''}`}${r.jaratHiba ? `<div class="kis" style="color:#b3261e;white-space:normal;min-width:170px">⚠ ${esc(r.jaratHiba)}</div>` : ''}</td>
             <td>${esc(datumHu(r.leadas_napja))}</td>
             <td><select data-m="szallitas_napja" class="${r.szallitas_napja ? '' : 'hianyzik'}"><option value="">még nem tudni</option>
               ${napok.map((n) => `<option value="${n}" ${r.szallitas_napja === n ? 'selected' : ''}>${esc(datumNappal(n))}</option>`).join('')}</select></td>
-            <td><input data-m="jaratszam" class="${String(r.jaratszam || '').trim() ? '' : 'hianyzik'}" value="${esc(r.jaratszam || '')}" placeholder="járatszám" style="width:110px" /></td>
+            <td><input data-m="jaratszam" class="${String(r.jaratszam || '').trim() && !r.jaratHiba ? '' : 'hianyzik'}" value="${esc(r.jaratszam || '')}" placeholder="járatszám" style="width:110px" /></td>
             <td><select data-m="fuvarozo_id" class="${r.fuvarozo_id ? '' : 'hianyzik'}"><option value="">válasszon…</option>
               ${r.lehetFuvarozok.map((f) => `<option value="${f.id}" ${r.fuvarozo_id === f.id ? 'selected' : ''}>${esc(f.nev)}</option>`).join('')}</select></td>
             <td>${esc(r.ugyfel)}<div class="muted kis">${esc(r.telepules)}</div></td>
