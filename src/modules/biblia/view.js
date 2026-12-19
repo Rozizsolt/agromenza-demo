@@ -286,8 +286,7 @@ export async function render(el, api) {
       </div>
       <div class="form wrap" style="align-items:flex-end">
         <label>Termék<select id="ujTermek"><option value="">– válasszon –</option>
-          ${adat.termekek.map((t) => `<option value="${t.id}">${esc(t.nev)}</option>`).join('')}<option value="uj">+ új termék...</option></select></label>
-        <label id="ujTermekNevL" hidden>Új termék neve<input id="ujTermekNev" /></label>
+          ${adat.termekek.map((t) => `<option value="${t.id}">${esc(t.nev)}</option>`).join('')}</select></label>
         <label>Árrés (Ft/t)<input id="ujArres" style="width:120px" /></label>
         <button class="btn" id="ujMent">Hozzáadás</button>
       </div></div>`;
@@ -304,7 +303,6 @@ export async function render(el, api) {
       k.style.opacity = uj ? 0.4 : 1;
       if (uj) p.querySelector('#ujNev').focus();
     };
-    p.querySelector('#ujTermek').onchange = (e) => { p.querySelector('#ujTermekNevL').hidden = e.target.value !== 'uj'; };
     p.querySelector('#ujBezar').onclick = () => { panel = null; p.innerHTML = ''; };
     p.querySelector('#ujMent').onclick = async () => {
       const ujUgyfel = p.querySelector('#ujUgyfelUj').checked;
@@ -318,8 +316,7 @@ export async function render(el, api) {
         const id = await api.adat('biblia', 'sorHozzaad', {
           ugyfel_id: ujUgyfel ? null : Number(p.querySelector('#ujUgyfelId').value) || null,
           ugyfel: ujUgyfel ? { nev: p.querySelector('#ujNev').value, telepules: p.querySelector('#ujTelepules').value } : null,
-          termek_id: termek && termek !== 'uj' ? Number(termek) : null,
-          termek_nev: termek === 'uj' ? p.querySelector('#ujTermekNev').value : null,
+          termek_id: Number(termek) || null,
           arres, datum: allapot.datum,
         });
         uzenet('Hozzáadva a Bibliához.');
