@@ -25,7 +25,7 @@ export async function render(el, api) {
     mezok: [
       { nev: 'telepules_a', cim: 'Gyár települése', kotelezo: true, lista: 'tel-lista', szelesseg: '240px' },
       { nev: 'telepules_b', cim: 'Szállítási település', kotelezo: true, lista: 'tel-lista', szelesseg: '240px' },
-      { nev: 'km', cim: 'Távolság (km)', kotelezo: true, szam: true, szelesseg: '120px' },
+      { nev: 'km', cim: 'Távolság (km)', kotelezo: true, szam: true, szelesseg: '180px' },
     ],
   });
 }
