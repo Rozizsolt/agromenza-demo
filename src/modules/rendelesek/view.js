@@ -27,14 +27,17 @@ export async function render(el, api) {
       <button class="btn secondary" id="rKov">Következő hét ▶</button>
       <button class="btn secondary kicsi" id="rEz">Ez a hét</button>
       <button class="btn secondary kicsi" id="rJovo">Jövő hét</button>
+      <button class="btn" id="rExcel" title="Fuvarozónként, gyáranként, hurkázva / ömlesztve külön Excel fájl, Robi heti táblázatának formájában">Heti táblázat Excelben</button>
     </div>
     <p class="muted kis">Új rendelés a Biblia oldalon, a sor melletti „Rendelés” gombbal készül. A szállítás pontos napja és a járatszám később adható meg; a rendelés csak akkor <strong>végleges</strong>, ha mindkettő megvan, addig <strong>függőben</strong> van. Az ár a szállítás napján érvényes áron számolódik: amíg a nap nincs meg, <strong>előzetes</strong> (a hét első napján érvényes) ár látszik, a nap megadásakor magától újraszámolódik, a végleges rendelés ára pedig rögzül.</p>
+    <div id="rExcelInfo" class="kartya kis" style="display:none"></div>
     <div id="rLista"></div>`;
   const q = (s) => el.querySelector(s);
 
   async function betolt() {
     const h = het(valasztott);
     q('#rCim').textContent = h.cimke;
+    q('#rExcelInfo').style.display = 'none';
     let adat;
     try { adat = await api.adat('rendelesek', 'hetLista', h.tol); } catch (e) { uzenet(e.message, true); return; }
     const napok = Array.from({ length: 7 }, (_, i) => eltol(datumbol(h.tol), i)).map((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
@@ -74,6 +77,23 @@ export async function render(el, api) {
   q('#rKov').onclick = () => { valasztott = eltol(valasztott, 7); betolt(); };
   q('#rEz').onclick = () => { valasztott = hetfo(new Date()); betolt(); };
   q('#rJovo').onclick = () => { valasztott = eltol(hetfo(new Date()), 7); betolt(); };
+
+  // Heti táblázat a fuvarozóknak: fuvarozó × gyár × hurkázva/ömlesztve szerint külön Excel fájlok (Kimenet\\Heti táblázatok).
+  q('#rExcel').onclick = async () => {
+    const gomb = q('#rExcel');
+    gomb.disabled = true;
+    try {
+      const e = await api.invoke('modul:heti-tablazat', het(valasztott).tol);
+      if (!e.ok) { uzenet(e.hiba, true); return; }
+      const fajl = e.fajlok.length ? `${e.fajlok.length} fájl elkészült.` : 'Erre a hétre nincs a táblázatba kerülő rendelés.';
+      uzenet(fajl, !e.fajlok.length);
+      const info = q('#rExcelInfo');
+      info.style.display = '';
+      info.innerHTML = `<strong>Heti táblázat:</strong> ${esc(fajl)}${e.dir ? ` Mappa: ${esc(e.dir)}` : ''}` +
+        (e.fajlok.length ? `<ul>${e.fajlok.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '') +
+        (e.megjegyzesek || []).map((m) => `<div style="color:#7a5b00">⚠ ${esc(m)}</div>`).join('');
+    } finally { gomb.disabled = false; }
+  };
 
   const lista = q('#rLista');
   lista.addEventListener('change', async (e) => {
