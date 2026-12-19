@@ -14,7 +14,7 @@ async function fuvar(api, el) {
   el.innerHTML = `
     <div class="kartya ervenyesseg">
       <p class="muted kis" style="margin:0">Szállítási módonként megadható az alapértelmezett tonna (rendeléskor ez töltődik be, ott átírható) és hogy mely szállítók jöhetnek szóba.
-        A díj csak a szállítási módtól függ, a szállítótól nem. Hurkásnál a díjtábla alapján számol a program (a teljes 23 t-os kamionra, kisebb rakománynál elosztva), a többi módnál még ideiglenes díjjal (km × 50 Ft/t); saját fuvarnál 0 Ft.</p>
+        A díj csak a szállítási módtól függ, a szállítótól nem. A program a díjtáblák alapján számol (a teljes kamionra, kisebb rakománynál tonnánként elosztva); saját fuvarnál 0 Ft.</p>
     </div>
     <h2>Szállítási módok</h2>
     <div id="tModok"></div>
@@ -74,12 +74,13 @@ async function fuvar(api, el) {
 async function dijak(api, el) {
   const tablak = await api.adat('torzsadatok', 'dijTablak');
   const ft = (n) => Number(n).toLocaleString('hu-HU');
-  el.innerHTML = tablak.map((t) => `<details class="kartya" ${t === tablak[0] ? 'open' : ''}><summary><strong>${esc(t.tipus)}</strong> – érvényes ${esc(t.ervenyes_tol)} naptól · Ft/t, a teljes ${t.kamion_t} t-os kamionra</summary>
-      <table class="belso" style="width:auto"><thead><tr><th>Km-től</th><th>Km-ig</th><th>Díj (Ft/t)</th></tr></thead><tbody>
-      ${t.sorok.map((s) => `<tr><td class="jobb">${s.km_tol}</td><td class="jobb">${s.km_ig}</td><td><input data-dij="${s.id}" value="${ft(s.dij)}" style="width:90px;text-align:right" /></td></tr>`).join('')}
+  el.innerHTML = tablak.map((t) => `<details class="kartya" ${t === tablak[0] ? 'open' : ''}><summary><strong>${esc(t.tipus)}</strong> – érvényes ${esc(t.ervenyes_tol)} naptól · a teljes ${t.kamion_t} t-os kamionra</summary>
+      <table class="belso" style="width:auto"><thead><tr><th>Km-től</th><th>Km-ig</th><th>Díj</th><th>Egység</th></tr></thead><tbody>
+      ${t.sorok.map((s) => `<tr><td class="jobb">${s.km_tol}</td><td class="jobb">${s.km_ig >= 100000 ? '∞' : s.km_ig}</td><td><input data-dij="${s.id}" value="${ft(s.dij)}" style="width:90px;text-align:right" /></td><td class="muted">${esc(s.egyseg)}</td></tr>`).join('')}
       </tbody></table></details>`).join('') + `
     <div class="form"><label>Új díjtábla érvényes ettől<input type="date" id="dUjNap" /></label>
-      <button class="btn" id="dUj">Új hurkás díjtábla (a legutóbbi másolata)</button></div>`;
+      <label>Típus<select id="dUjTipus">${[...new Set(tablak.map((t) => t.tipus))].map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
+      <button class="btn" id="dUj">Új díjtábla (a legutóbbi másolata)</button></div>`;
   el.onchange = async (e) => {
     if (!e.target.dataset.dij) return;
     const d = parseSzam(e.target.value);
@@ -88,7 +89,7 @@ async function dijak(api, el) {
     catch (err) { uzenet(err.message || String(err), true); }
   };
   el.querySelector('#dUj').onclick = async () => {
-    try { await api.adat('torzsadatok', 'dijUjTabla', 'Hurkás', el.querySelector('#dUjNap').value); await dijak(api, el); }
+    try { await api.adat('torzsadatok', 'dijUjTabla', el.querySelector('#dUjTipus').value, el.querySelector('#dUjNap').value); await dijak(api, el); }
     catch (err) { uzenet(err.message || String(err), true); }
   };
 }
