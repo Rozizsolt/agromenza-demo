@@ -301,7 +301,7 @@ table.biblia input.arres { width: 66px; background: var(--hatter); }
 table.biblia th { padding: 8px 6px; }
 table.biblia input.km { width: 54px; }
 table.biblia input.km.hianyzik { background: var(--sarga-halvany); border-color: var(--sarga); }
-table.biblia select.mod { width: 112px; }
+table.biblia select.mod { width: 180px; }
 table.biblia td.szamlazasi { font-weight: 700; }
 table.biblia tr.legolcsobb td:nth-child(n+4) { background: var(--zold-halvany); }
 table.biblia tr.legolcsobb td.szamlazasi { color: var(--zold-sotet); }
