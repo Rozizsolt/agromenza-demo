@@ -101,9 +101,9 @@ export async function render(el, api) {
   function csoportHtml(s, elsoAzUgyfelnel) {
     const gyarak = gyarSorai(s);
     const fej = (i) => `
-      <td class="jegyzet">${elsoAzUgyfelnel && i === 0 ? esc(s.kod || '') : ''}</td>
       <td class="telepules">${elsoAzUgyfelnel && i === 0 ? esc(s.telepules) : ''}</td>
       <td class="nev">${elsoAzUgyfelnel && i === 0 ? esc(s.nev) : ''}</td>
+      <td class="jegyzet">${elsoAzUgyfelnel && i === 0 ? esc(s.kod || '') : ''}</td>
       <td class="ugyfel-megj">${elsoAzUgyfelnel && i === 0 ? `<input class="ugyfel-megj" value="${esc(s.ugyfelMegjegyzes)}" placeholder="megjegyzés..." title="Rövid megjegyzés a vevőhöz" />` : ''}</td>
       <td class="termek">${i === 0 ? esc(s.termek) + (s.fuvarozo || s.megjegyzes ? `<div class="muted kis">${esc([s.fuvarozo, s.megjegyzes].filter(Boolean).join(' · '))}</div>` : '') : ''}</td>`;
     if (!gyarak.length)
@@ -146,7 +146,7 @@ export async function render(el, api) {
         Számlázási ár = alapár + árrés + szállítás (nettó Ft/t). Termékenként minden gyár külön sorban, a <span class="legolcsobb-minta">legolcsóbb</span> elöl;
         <strong>félkövér</strong> gyár = ${FELKOVER_GYAR === 'legolcsobb' ? 'a legolcsóbb (legfelső)' : 'Robi árlistájában innen'}; <span class="becsult">*</span> = becsült alapár.</p>
       <div class="biblia-keret"><table class="biblia">
-        <thead><tr><th>Jegyzet</th>${fejRendez('telepules', 'Település')}${fejRendez('nev', 'Vevő')}<th>Megjegyzés</th><th>Termék</th><th>Gyár</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
+        <thead><tr>${fejRendez('telepules', 'Település')}${fejRendez('nev', 'Vevő')}<th>Jegyzet</th><th>Megjegyzés</th><th>Termék</th><th>Gyár</th><th class="jobb">Alapár</th><th class="jobb">Árrés</th>
           <th class="jobb">Km</th><th class="jobb">Szállítási<br>ktg.</th><th class="jobb">Számlázási<br>ár</th><th>Fuvarozás<br>módja</th><th></th></tr></thead>
         ${html || `<tbody><tr><td colspan="${OSZLOPOK}" class="muted">Nincs találat.</td></tr></tbody>`}
       </table></div>`;
