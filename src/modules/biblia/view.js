@@ -280,7 +280,7 @@ export async function render(el, api) {
         <label style="min-width:320px">Ügyfél<div id="ujUgyfel"></div></label>
         <label class="pipa"><input type="checkbox" id="ujUgyfelUj" /> új ügyfél</label>
       </div>
-      <div class="form wrap" id="ujUgyfelMezok" hidden>
+      <div class="form wrap" id="ujUgyfelMezok" hidden style="display:none">
         <input id="ujNev" placeholder="Ügyfél neve *" style="width:260px" />
         <input id="ujTelepules" placeholder="Település *" style="width:200px" />
       </div>
@@ -295,8 +295,14 @@ export async function render(el, api) {
       cimke: (u) => `${u.nev} (${u.telepules})` });
     if (ugyfelId) { p.scrollIntoView({ block: 'start', behavior: 'smooth' }); p.querySelector('#ujTermek').focus(); }
     p.querySelector('#ujUgyfelUj').onchange = (e) => {
-      p.querySelector('#ujUgyfelMezok').hidden = !e.target.checked;
-      p.querySelector('#ujUgyfel').style.opacity = e.target.checked ? 0.4 : 1;
+      const uj = e.target.checked;
+      const mezok = p.querySelector('#ujUgyfelMezok');
+      mezok.hidden = !uj; mezok.style.display = uj ? '' : 'none'; // a .form display:flex felülírná a hidden-t
+      const k = p.querySelector('#ujUgyfel');
+      if (uj) k.querySelector('.kereso-torles').click(); // új ügyfélnél nincs kiválasztott meglévő
+      k.querySelector('.kereso-mezo').disabled = uj; k.querySelector('.kereso-torles').disabled = uj;
+      k.style.opacity = uj ? 0.4 : 1;
+      if (uj) p.querySelector('#ujNev').focus();
     };
     p.querySelector('#ujTermek').onchange = (e) => { p.querySelector('#ujTermekNevL').hidden = e.target.value !== 'uj'; };
     p.querySelector('#ujBezar').onclick = () => { panel = null; p.innerHTML = ''; };
