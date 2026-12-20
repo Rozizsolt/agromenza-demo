@@ -126,7 +126,7 @@ export async function render(el, api) {
         <p class="muted kis" style="margin:4px 0 8px">Ki hozta az ügyfelet, és melyik termék után jár neki jutalék. Termék nélkül az ügyfél minden termékére érvényes. A jutalék összegét a Bibliában, a sor árrésénél kell megadni.</p>
         <div id="kozvLista"></div>
         <div class="form wrap" style="align-items:flex-end">
-          <label>Közvetítő<select id="kKozv">${kozvetitok.map((k) => `<option value="${k.id}">${esc(k.megjelenitesi_nev)}</option>`).join('')}</select></label>
+          <label>Közvetítő<select id="kKozv">${kozvetitok.map((k) => `<option value="${k.id}">${esc(k.teljes_nev)}</option>`).join('')}</select></label>
           <label>Termék<select id="kTermek"><option value="">Minden termék</option>${valasztok.termekek.map((t) => `<option value="${t.id}">${esc(t.nev)}</option>`).join('')}</select></label>
           <button type="button" class="btn secondary kicsi" id="kHozzaad">+ Közvetítő hozzárendelése</button>
         </div>
