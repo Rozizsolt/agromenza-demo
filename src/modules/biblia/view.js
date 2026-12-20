@@ -97,6 +97,22 @@ export async function render(el, api) {
       ${modok.map((m) => `<option value="${esc(m)}" ${s.fuvarModSoron === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
   }
 
+  // Árrés cella. Közvetítő nélkül egy szám. Közvetítővel „4000 + 1000 Kapás S.” (Zsolt, 12-20): a mi részünk + a jutalék(ok); az ár alapja az összeg.
+  // Ha a közvetítő nem a teljes jutalékot kapja, a neve mellett szürkén a kifizetendő rész (pl. 500) látszik; a nálunk maradó összeg a súgóban.
+  function arresCella(s, arresCim) {
+    if (!s.kozvetitok?.length)
+      return `<input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" />`;
+    const nalunk = s.nalunkMarad != null && s.nalunkMarad !== s.sajatArres
+      ? `\nÖsszes árrés: ${n0(s.arres)} Ft/t. Nálunk marad: ${n0(s.nalunkMarad)} Ft/t (a közvetítők jutalékából csak a kifizetendő részt kapják meg).` : s.arres != null ? `\nÖsszes árrés: ${n0(s.arres)} Ft/t.` : '';
+    const reszek = s.kozvetitok.map((x) => {
+      const reszleges = x.szazalek < 100 && x.jutalek > 0;
+      const cim = `${x.teljesNev}: jutalék ${n0(x.jutalek)} Ft/t, kifizetési arány ${n0(x.szazalek)}%${x.jutalek > 0 ? `, ebből kifizetendő ${n0(x.kifizetendo)} Ft/t` : ''}`;
+      return `<span class="plusz">+</span><input class="jutalek" data-kozv="${x.id}" value="${x.jutalek ? esc(n0(x.jutalek)) : ''}" placeholder="0" title="${esc(cim)}" />
+        <span class="kozv-nev" title="${esc(cim)}">${esc(x.nev)}${reszleges ? ` <span class="kozv-kifiz">(kifiz. ${n0(x.kifizetendo)})</span>` : ''}</span>`;
+    }).join('');
+    return `<input class="arres arres-sajat" value="${s.sajatArres == null ? '' : esc(n0(s.sajatArres))}" placeholder="–" title="${esc('Mi árrésünk (Ft/t).' + (s.arresTol ? ` Érvényes ${datumHu(s.arresTol)}-tól.` : '') + nalunk)}" />${reszek}`;
+  }
+
   // Egy ügyfél-termék csoport: <tbody>, soronként egy gyár.
   function csoportHtml(s, elsoAzUgyfelnel) {
     const gyarak = s.ures ? [] : gyarSorai(s);
@@ -120,7 +136,7 @@ export async function render(el, api) {
         ${fej(i)}
         <td class="telephely ${felkoverGyar(g, i) ? 'szokasos' : ''}" title="${esc(t.telepules || '')}${g.szokasos ? ' – Robi árlistájában erről a gyárról szerepelt' : ''}">${esc(t.nev)}${t.telepules ? `<div class="muted kis gyar-telepules">(${esc(t.telepules)})</div>` : ''}</td>
         <td class="jobb ${g.kitalalt ? 'becsult-ar' : ''}" title="${esc(`${g.gyariTol ? datumHu(g.gyariTol) + '-tól' : ''}${g.kitalalt ? ', BECSÜLT ár (nincs még valódi gyári ár)' : ''}`)}">${n0(g.gyari)}${g.kitalalt ? '<span class="becsult">*</span>' : ''}</td>
-        <td class="jobb"><input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" /></td>
+        <td class="jobb arres-cella">${arresCella(s, arresCim)}</td>
         <td class="jobb"><input class="km ${g.km == null && !sajat ? 'hianyzik' : ''}" value="${g.km == null ? '' : esc(kmF.format(g.km))}" placeholder="${sajat ? '' : 'km?'}"
           title="Távolság: ${esc(t.telepules)} – ${esc(s.telepules)}. Átírva minden ugyanilyen sornál érvényes." /></td>
         <td class="jobb" title="${esc(g.szallitasMagyarazat)}">${g.szallitas == null ? '<span class="muted">–</span>' : n0(g.szallitas)}</td>
@@ -258,7 +274,18 @@ export async function render(el, api) {
       }
       const v = parseSzam(e.target.value);
       if (Number.isNaN(v)) { uzenet('Számot írjon be.', true); await sorFrissit(id); return; }
-      if (e.target.classList.contains('arres')) {
+      if (e.target.classList.contains('arres-sajat') || e.target.classList.contains('jutalek')) {
+        // Közvetítős sor: a mi részünk és a jutalékok együtt mentődnek, az összeg az árrés.
+        const jutalekok = {};
+        for (const inp of tr.querySelectorAll('input.jutalek')) {
+          const n = parseSzam(inp.value);
+          if (Number.isNaN(n)) { uzenet('Számot írjon be.', true); await sorFrissit(id); return; }
+          jutalekok[inp.dataset.kozv] = n;
+        }
+        await api.adat('biblia', 'arresBontasMent', id, allapot.datum, { sajat: parseSzam(tr.querySelector('input.arres-sajat').value), jutalekok });
+        uzenet(allapot.datum === ma() ? 'Árrés mentve.' : `Árrés mentve, ${datumHu(allapot.datum)}-tól érvényes.`);
+        await sorFrissit(id);
+      } else if (e.target.classList.contains('arres')) {
         await api.adat('biblia', 'arresMent', id, allapot.datum, v);
         uzenet(allapot.datum === ma() ? 'Árrés mentve.' : `Árrés mentve, ${datumHu(allapot.datum)}-tól érvényes.`);
         await sorFrissit(id);
