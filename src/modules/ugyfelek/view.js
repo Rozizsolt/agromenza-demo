@@ -77,6 +77,10 @@ export async function render(el, api) {
     let r;
     try { r = await api.adat('ugyfelek', 'reszletek', id); } catch (err) { uzenet(err.message, true); return; }
     const u = r.ugyfel;
+    const [kozvetitok, valasztok] = await Promise.all([
+      api.adat('kozvetitok', 'lista').then((l) => l.filter((k) => Number(k.aktiv))),
+      api.adat('kozvetitok', 'valasztok'),
+    ]);
     const szamlaCim = { irsz: u.szamla_irsz, varos: u.szamla_varos, utca: u.szamla_utca, hazszam: u.szamla_hazszam };
     adatEl.innerHTML = `
       <h2 style="margin-top:0">${esc(u.nev)}</h2>
@@ -116,6 +120,16 @@ export async function render(el, api) {
           ${cimMezok('', c.ugyanaz_mint_szamlazasi ? szamlaCim : c, !!c.ugyanaz_mint_szamlazasi)}</div>`).join('')
           || '<p class="muted kis">Még nincs szállítási cím.</p>'}</div>
         <button type="button" class="btn secondary kicsi" id="ujCim">+ Szállítási cím</button>
+      </div>
+      <div class="kartya" id="kozvKartya">
+        <strong>Közvetítők</strong>
+        <p class="muted kis" style="margin:4px 0 8px">Ki hozta az ügyfelet, és melyik termék után jár neki jutalék. Termék nélkül az ügyfél minden termékére érvényes. A jutalék összegét a Bibliában, a sor árrésénél kell megadni.</p>
+        <div id="kozvLista"></div>
+        <div class="form wrap" style="align-items:flex-end">
+          <label>Közvetítő<select id="kKozv">${kozvetitok.map((k) => `<option value="${k.id}">${esc(k.megjelenitesi_nev)}</option>`).join('')}</select></label>
+          <label>Termék<select id="kTermek"><option value="">Minden termék</option>${valasztok.termekek.map((t) => `<option value="${t.id}">${esc(t.nev)}</option>`).join('')}</select></label>
+          <button type="button" class="btn secondary kicsi" id="kHozzaad">+ Közvetítő hozzárendelése</button>
+        </div>
       </div>
       <div class="kartya" data-csoport="ugyfel">
         <strong>Megjegyzés</strong>
@@ -165,6 +179,28 @@ export async function render(el, api) {
         valasztott = null;
         listaRajzol();
         adatEl.innerHTML = '<p class="muted">Válasszon ügyfelet a listából.</p>';
+      } catch (err) { uzenet(err.message, true); }
+    };
+
+    // Közvetítők: ennél az ügyfélnél (a Közvetítők oldal ugyanezt a hozzárendelést mutatja)
+    async function kozvRajz() {
+      const h = (await api.adat('kozvetitok', 'hozzarendelesek')).filter((x) => x.ugyfel_id === id);
+      adatEl.querySelector('#kozvLista').innerHTML = h.length
+        ? `<table class="belso" style="width:auto;margin-bottom:8px"><thead><tr><th>Közvetítő</th><th>Termék</th><th></th></tr></thead><tbody>${h.map((x) => `<tr><td>${esc(x.kozvetito)}</td>
+          <td>${x.termek ? esc(x.termek) : '<span class="muted">minden termék</span>'}</td><td><button type="button" class="btn secondary kicsi" data-kozv-torol="${x.id}">Törlés</button></td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted kis">Nincs közvetítő hozzárendelve.</p>';
+    }
+    await kozvRajz();
+    adatEl.querySelector('#kozvLista').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-kozv-torol]');
+      if (!b || !confirm('Biztosan törli ezt a hozzárendelést? A már felírt jutalékok megmaradnak, de a Bibliában nem látszanak, és a még nem végleges rendelések újraszámolásakor a jutalék kikerül belőlük (az ár nem változik, a jutalék a mi árrésünk marad).')) return;
+      try { await api.adat('kozvetitok', 'hozzarendelesTorol', Number(b.dataset.kozvTorol)); await kozvRajz(); } catch (err) { uzenet(err.message, true); }
+    });
+    adatEl.querySelector('#kHozzaad').onclick = async () => {
+      try {
+        await api.adat('kozvetitok', 'hozzarendelesHozzaad', { kozvetito_id: adatEl.querySelector('#kKozv').value, ugyfel_id: id, termek_id: adatEl.querySelector('#kTermek').value });
+        uzenet('Hozzárendelve.');
+        await kozvRajz();
       } catch (err) { uzenet(err.message, true); }
     };
 
