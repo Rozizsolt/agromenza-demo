@@ -224,7 +224,7 @@ export async function render(el, api) {
     if (!adat) return;
     const sorok = szurt().filter((s) => !s.ures).flatMap((s) => gyarSorai(s).filter(({ g }) => g.vegar != null).map(({ t, g }) => ({
       ugyfel_id: s.ugyfel_id, telepules: s.telepules, nev: s.nev, kod: s.kod, termek: s.termek, gyar: t.nev, becenev: t.becenev || null,
-      alapar: g.gyari, arres: s.arres, km: g.km, szallitas: g.szallitas, vegar: g.vegar, mod: s.fuvar_mod || s.termekAlapMod || '',
+      alapar: g.gyari, arres: s.arres, sajatArres: s.sajatArres, jutalek: (s.kozvetitok || []).reduce((x, y) => x + y.jutalek, 0), kozvetitok: s.kozvetitok, km: g.km, szallitas: g.szallitas, vegar: g.vegar, mod: s.fuvar_mod || s.termekAlapMod || '',
     })));
     const gomb = q('#bExcel');
     gomb.disabled = true;
