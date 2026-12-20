@@ -175,6 +175,8 @@ table.szerk input:focus { border-color: var(--sarga); background: #fff; }
 .toast { position: fixed; bottom: 24px; right: 24px; background: var(--zold); color: #fff; padding: 12px 20px;
   border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.2); z-index: 10; max-width: 520px; }
 .toast.hiba { background: var(--piros); }
+.toast.hiba { display: flex; align-items: flex-start; gap: 14px; }
+.toast-zar { background: none; border: none; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 2px; margin-left: auto; }
 td:first-child { white-space: nowrap; }
 table:not(.arlista):not(.racs) tbody tr:hover > td { background: #faf8ee; }
 input[type=checkbox] { accent-color: var(--zold); width: 18px; height: 18px; }
