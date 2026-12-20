@@ -5,8 +5,6 @@ const menu = document.getElementById('menu');
 const content = document.getElementById('content');
 
 const CSOPORTOK = [
-  { id: 'ertekesites', nev: 'Értékesítés', icon: '🧾' },
-  { id: 'rendelesek', nev: 'Rendelések', icon: '📦' },
   { id: 'arak', nev: 'Árak és törzsadatok', icon: '💰' },
   { id: 'elemzes', nev: 'Elemzés', icon: '📊' },
 ];

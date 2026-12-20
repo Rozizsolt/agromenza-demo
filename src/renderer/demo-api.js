@@ -2,7 +2,7 @@
        kulcs TEXT PRIMARY KEY,
        ertek TEXT
      )`]}});var Tt=v((vl,vt)=>{var _t=O();async function Wn(e){let t=await _t.egy("SELECT ertek FROM beallitasok WHERE kulcs = ?",[String(e)]);if(!t)return null;try{return JSON.parse(t.ertek)}catch{return null}}function Gn(e,t){return _t.run(`INSERT INTO beallitasok (kulcs, ertek) VALUES (?, ?)
-     ON CONFLICT (kulcs) DO UPDATE SET ertek = excluded.ertek`,[String(e),JSON.stringify(t)])}vt.exports={olvas:Wn,ment:Gn}});var Ue=v((Tl,yt)=>{yt.exports={register(){}}});var Nt=v((yl,pt)=>{pt.exports={id:"biblia",title:"Biblia",icon:"\u{1F4D6}",order:10,register:e=>Ue().register(e),csoport:"ertekesites",migrations:[`CREATE TABLE telephelyek (
+     ON CONFLICT (kulcs) DO UPDATE SET ertek = excluded.ertek`,[String(e),JSON.stringify(t)])}vt.exports={olvas:Wn,ment:Gn}});var Ue=v((Tl,yt)=>{yt.exports={register(){}}});var Nt=v((yl,pt)=>{pt.exports={id:"biblia",title:"Biblia",icon:"\u{1F4D6}",order:10,register:e=>Ue().register(e),migrations:[`CREATE TABLE telephelyek (
        id INTEGER PRIMARY KEY AUTOINCREMENT,
        nev TEXT NOT NULL UNIQUE,
        telepules TEXT NOT NULL,
@@ -108,7 +108,7 @@
        JOIN ugyfelek u ON u.id = r.ugyfel_id
        JOIN termekek t ON t.id = r.termek_id
       WHERE r.szallitasi_het >= ? AND r.szallitasi_het <= ?
-      ORDER BY k.megjelenitesi_nev, r.szallitasi_het, u.nev`,[Dr(e),t]),n=new Map;for(let r of a){let o=n.get(r.kozvetito_id)||{kozvetito:r.kozvetito,rendeles:0,tonna:0,jutalek:0,kifizetendo:0,tetelek:[]},l=Number(r.tonna);o.rendeles++,o.tonna+=l,o.jutalek+=r.jutalek*l,o.kifizetendo+=r.kifizetendo*l,o.tetelek.push({het:r.szallitasi_het,vegleges:!!(r.szallitas_napja&&String(r.jaratszam||"").trim()),ugyfel:r.ugyfel,termek:r.termek,tonna:l,jutalek:r.jutalek,szazalek:r.szazalek,kifizetendo:r.kifizetendo*l}),n.set(r.kozvetito_id,o)}return[...n.values()].sort((r,o)=>B.compare(r.kozvetito,o.kozvetito))}Qt.exports={lista:pr,hozzaad:Nr,modosit:Rr,hozzarendelesek:hr,valasztok:Sr,hozzarendelesHozzaad:br,hozzarendelesTorol:wr,atemelesElonezet:Ar,atemeles:jr,rendelesRogzit:Mr,elszamolas:Ir}});var ta=v((Ol,ea)=>{ea.exports={id:"rendelesek",title:"Rendel\xE9sek",icon:"\u{1F4E6}",order:20,csoport:"rendelesek",register:e=>Ue().register(e),migrations:[`CREATE TABLE rendelesek (
+      ORDER BY k.megjelenitesi_nev, r.szallitasi_het, u.nev`,[Dr(e),t]),n=new Map;for(let r of a){let o=n.get(r.kozvetito_id)||{kozvetito:r.kozvetito,rendeles:0,tonna:0,jutalek:0,kifizetendo:0,tetelek:[]},l=Number(r.tonna);o.rendeles++,o.tonna+=l,o.jutalek+=r.jutalek*l,o.kifizetendo+=r.kifizetendo*l,o.tetelek.push({het:r.szallitasi_het,vegleges:!!(r.szallitas_napja&&String(r.jaratszam||"").trim()),ugyfel:r.ugyfel,termek:r.termek,tonna:l,jutalek:r.jutalek,szazalek:r.szazalek,kifizetendo:r.kifizetendo*l}),n.set(r.kozvetito_id,o)}return[...n.values()].sort((r,o)=>B.compare(r.kozvetito,o.kozvetito))}Qt.exports={lista:pr,hozzaad:Nr,modosit:Rr,hozzarendelesek:hr,valasztok:Sr,hozzarendelesHozzaad:br,hozzarendelesTorol:wr,atemelesElonezet:Ar,atemeles:jr,rendelesRogzit:Mr,elszamolas:Ir}});var ta=v((Ol,ea)=>{ea.exports={id:"rendelesek",title:"Rendel\xE9sek",icon:"\u{1F4E6}",order:20,register:e=>Ue().register(e),migrations:[`CREATE TABLE rendelesek (
        id INTEGER PRIMARY KEY AUTOINCREMENT,
        ugyfel_id INTEGER NOT NULL,
        termek_id INTEGER NOT NULL,
