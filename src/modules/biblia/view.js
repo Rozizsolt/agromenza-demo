@@ -98,19 +98,16 @@ export async function render(el, api) {
   }
 
   // Árrés cella. Közvetítő nélkül egy szám. Közvetítővel „4000 + 1000 Kapás S.” (Zsolt, 12-20): a mi részünk + a jutalék(ok); az ár alapja az összeg.
-  // Ha a közvetítő nem a teljes jutalékot kapja, a neve mellett szürkén a kifizetendő rész (pl. 500) látszik; a nálunk maradó összeg a súgóban.
-  function arresCella(s, arresCim) {
+    function arresCella(s, arresCim) {
     if (!s.kozvetitok?.length)
       return `<input class="arres" value="${s.arres == null ? '' : esc(n0(s.arres))}" placeholder="–" title="${esc(arresCim)}" />`;
-    const nalunk = s.nalunkMarad != null && s.nalunkMarad !== s.sajatArres
-      ? `\nÖsszes árrés: ${n0(s.arres)} Ft/t. Nálunk marad: ${n0(s.nalunkMarad)} Ft/t (a közvetítők jutalékából csak a kifizetendő részt kapják meg).` : s.arres != null ? `\nÖsszes árrés: ${n0(s.arres)} Ft/t.` : '';
+    const osszes = s.arres != null ? `\nÖsszes árrés: ${n0(s.arres)} Ft/t.` : '';
     const reszek = s.kozvetitok.map((x) => {
-      const reszleges = x.szazalek < 100 && x.jutalek > 0;
-      const cim = `${x.teljesNev}: jutalék ${n0(x.jutalek)} Ft/t, kifizetési arány ${n0(x.szazalek)}%${x.jutalek > 0 ? `, ebből kifizetendő ${n0(x.kifizetendo)} Ft/t` : ''}`;
+      const cim = `${x.teljesNev}: jutalék ${n0(x.jutalek)} Ft/t`;
       return `<span class="plusz">+</span><input class="jutalek" data-kozv="${x.id}" value="${x.jutalek ? esc(n0(x.jutalek)) : ''}" placeholder="0" title="${esc(cim)}" />
-        <span class="kozv-nev" title="${esc(cim)}">${esc(x.nev)}${reszleges ? ` <span class="kozv-kifiz">(kifiz. ${n0(x.kifizetendo)})</span>` : ''}</span>`;
+        <span class="kozv-nev" title="${esc(cim)}">${esc(x.nev)}</span>`;
     }).join('');
-    return `<input class="arres arres-sajat" value="${s.sajatArres == null ? '' : esc(n0(s.sajatArres))}" placeholder="–" title="${esc('Mi árrésünk (Ft/t).' + (s.arresTol ? ` Érvényes ${datumHu(s.arresTol)}-tól.` : '') + nalunk)}" />${reszek}`;
+    return `<input class="arres arres-sajat" value="${s.sajatArres == null ? '' : esc(n0(s.sajatArres))}" placeholder="–" title="${esc('Mi árrésünk (Ft/t).' + (s.arresTol ? ` Érvényes ${datumHu(s.arresTol)}-tól.` : '') + osszes)}" />${reszek}`;
   }
 
   // Egy ügyfél-termék csoport: <tbody>, soronként egy gyár.
