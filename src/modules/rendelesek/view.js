@@ -27,6 +27,7 @@ export async function render(el, api) {
       <button class="btn secondary" id="rKov">Következő hét ▶</button>
       <button class="btn secondary kicsi" id="rEz">Ez a hét</button>
       <button class="btn secondary kicsi" id="rJovo">Jövő hét</button>
+      <button class="btn secondary" id="rKod" title="Excel a gyáraknak: gyáranként, naponként hány 25 t / 15 t / 12 t fuvarra kérünk kódot (a hurkás 23 t is 25 t), a saját fuvarnál a rendelés valódi tonnája; plusz összefoglaló">Gyári kódigénylés</button>
       <button class="btn" id="rExcel" title="Fuvarozónként, gyáranként, hurkázva / ömlesztve külön Excel fájl, Robi heti táblázatának formájában">Heti táblázat Excelben</button>
     </div>
     <p class="muted kis">Új rendelés a Biblia oldalon, a sor melletti „Rendelés” gombbal készül. A szállítás pontos napja és a járatszám később adható meg; a rendelés csak akkor <strong>végleges</strong>, ha mindkettő megvan, addig <strong>függőben</strong> van. Az ár a szállítás napján érvényes áron számolódik: amíg a nap nincs meg, <strong>előzetes</strong> (a hét első napján érvényes) ár látszik, a nap megadásakor magától újraszámolódik, a végleges rendelés ára pedig rögzül.</p>
@@ -78,6 +79,29 @@ export async function render(el, api) {
   q('#rKov').onclick = () => { valasztott = eltol(valasztott, 7); betolt(); };
   q('#rEz').onclick = () => { valasztott = hetfo(new Date()); betolt(); };
   q('#rJovo').onclick = () => { valasztott = eltol(hetfo(new Date()), 7); betolt(); };
+
+  // Gyári kódigénylés: összefoglaló + gyáranként egy Excel (Kimenet\\Gyári kódigénylés). A beérkező kódokat továbbra is itt, a sorokban kell beírni.
+  q('#rKod').onclick = async () => {
+    const gomb = q('#rKod');
+    gomb.disabled = true;
+    try {
+      const e = await api.invoke('modul:kodigenyles', het(valasztott).tol);
+      if (!e.ok) {
+        uzenet(e.hiba, true);
+        const info = q('#rExcelInfo');
+        info.style.display = '';
+        info.innerHTML = `<div style="color:#b3261e"><strong>⚠ ${esc(e.hiba)}</strong></div>`;
+        return;
+      }
+      const fajl = e.fajlok.length ? `Gyári kódigénylés: ${e.fajlok.length} fájl elkészült.` : 'Erre a hétre nincs rendelés, amire kódot kellene kérni.';
+      uzenet(fajl, !e.fajlok.length);
+      const info = q('#rExcelInfo');
+      info.style.display = '';
+      info.innerHTML = `<strong>${esc(fajl)}</strong>${e.dir ? ` Mappa: ${esc(e.dir)}` : ''}` +
+        (e.fajlok.length ? `<ul>${e.fajlok.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '') +
+        (e.megjegyzesek || []).map((m) => `<div style="color:#7a5b00">⚠ ${esc(m)}</div>`).join('');
+    } finally { gomb.disabled = false; }
+  };
 
   // Heti táblázat a fuvarozóknak: fuvarozó × gyár × hurkázva/ömlesztve szerint külön Excel fájlok (Kimenet\\Heti táblázatok).
   q('#rExcel').onclick = async () => {
