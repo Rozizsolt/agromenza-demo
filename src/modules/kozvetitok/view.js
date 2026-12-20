@@ -28,7 +28,7 @@ export async function render(el, api) {
     Az átemelés ezekből létrehozza a hozzárendeléseket (ügyfél + termék szinten, ahol a bontás megvan) és a jutalékokat, a régi szövegeket nem bántja.</p>
     <div id="atemel"></div>
     <h2>Elszámolás</h2>
-    <p class="muted kis" style="margin-top:-8px">Közvetítőnként a szállítási hét szerinti időszak rendelései, a felírt jutalék és a ténylegesen kifizetendő rész. Csak a rendeléskor rögzített jutalékkal számol (a közvetítős sorokra felvitt rendelésekre).</p>
+    <p class="muted kis" style="margin-top:-8px">Közvetítőnként a szállítási hét szerinti időszak rendelései, a felírt jutalék és a ténylegesen kifizetendő rész. Csak a rendeléskor rögzített jutalékkal számol: az ennél a verziónál korábbi, már végleges rendeléseknél nincs rögzített jutalék. A „függőben” rendelések összege még változhat. Az inaktívvá tett közvetítő is megkapja a jutalékát (az Aktív pipa csak a választólistákból veszi ki).</p>
     <div class="form wrap" style="align-items:flex-end">
       <label>Tól<input type="date" id="eTol" /></label><label>Ig<input type="date" id="eIg" /></label>
       <button class="btn secondary" id="eMutat">Mutat</button></div>
@@ -78,7 +78,7 @@ export async function render(el, api) {
   };
   q('#hLista').addEventListener('click', async (e) => {
     if (!e.target.classList.contains('torol')) return;
-    if (!confirm('Biztosan törli ezt a hozzárendelést? A már felírt jutalékok megmaradnak, de a Bibliában nem látszanak, amíg újra hozzá nem rendeli.')) return;
+    if (!confirm('Biztosan törli ezt a hozzárendelést? A már felírt jutalékok megmaradnak, de a Bibliában nem látszanak, és a még nem végleges rendelések újraszámolásakor a jutalék kikerül belőlük (az ár nem változik, a jutalék a mi árrésünk marad). A végleges rendelések nem változnak.')) return;
     try { await api.adat('kozvetitok', 'hozzarendelesTorol', Number(e.target.closest('tr').dataset.id)); await hozzaRajz(); } catch (err) { uzenet(err.message, true); }
   });
 
@@ -112,7 +112,7 @@ export async function render(el, api) {
       q('#elszam').innerHTML = r.length ? r.map((k) => `<div class="kartya"><strong>${esc(k.kozvetito)}</strong>: ${k.rendeles} rendelés, ${szam(k.tonna)} t,
         felírt jutalék ${ft.format(k.jutalek)} Ft, <strong>kifizetendő ${ft.format(k.kifizetendo)} Ft</strong>
         <table class="szerk"><thead><tr><th>Hét</th><th>Ügyfél</th><th>Termék</th><th>Tonna</th><th>Jutalék Ft/t</th><th>Arány</th><th>Kifizetendő Ft</th></tr></thead><tbody>
-        ${k.tetelek.map((t) => `<tr><td>${esc(t.het)}</td><td>${esc(t.ugyfel)}</td><td>${esc(t.termek)}</td><td>${szam(t.tonna)}</td><td>${ft.format(t.jutalek)}</td><td>${ft.format(t.szazalek)}%</td><td>${ft.format(t.kifizetendo)}</td></tr>`).join('')}
+        ${k.tetelek.map((t) => `<tr><td>${esc(t.het)}${t.vegleges ? '' : ' <span class="muted kis">(függőben)</span>'}</td><td>${esc(t.ugyfel)}</td><td>${esc(t.termek)}</td><td>${szam(t.tonna)}</td><td>${ft.format(t.jutalek)}</td><td>${ft.format(t.szazalek)}%</td><td>${ft.format(t.kifizetendo)}</td></tr>`).join('')}
         </tbody></table></div>`).join('') : '<p class="muted">Ebben az időszakban nincs közvetítős rendelés.</p>';
     } catch (e) { uzenet(e.message, true); }
   };
