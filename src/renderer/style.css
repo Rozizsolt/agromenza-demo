@@ -303,10 +303,12 @@ table.biblia input:focus, table.biblia select:focus { border-color: var(--sarga)
 table.biblia td.ugyfel-megj { min-width: 80px; }
 table.biblia input.ugyfel-megj { width: 90px; text-align: left; background: var(--hatter); font-size: 12px; }
 table.biblia input.arres { width: 52px; background: var(--hatter); }
-table.biblia input.jutalek { width: 46px; background: var(--hatter); }
-table.biblia td.arres-cella { white-space: nowrap; }
-table.biblia .plusz { color: #888; margin: 0 3px; }
-table.biblia .kozv-nev { font-size: 12px; color: #666; }
+table.biblia td.arres-cella { line-height: 1.25; width: 150px; max-width: 150px; text-align: right; }
+table.biblia .arres-ossz { font-weight: 700; }
+table.biblia .arres-bontas { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 1px 2px; font-size: 11px; color: #777; }
+table.biblia .arres-bontas input { width: 38px; font-size: 11px; padding: 1px 3px; background: var(--hatter); }
+table.biblia .plusz { color: #888; }
+table.biblia .kozv-nev { font-size: 11px; color: #777; white-space: nowrap; }
 table.biblia .kozv-kifiz { color: #999; }
 table.biblia th { padding: 6px 3px; }
 table.biblia input.km { width: 46px; }

@@ -107,7 +107,9 @@ export async function render(el, api) {
       return `<span class="plusz">+</span><input class="jutalek" data-kozv="${x.id}" value="${x.jutalek ? esc(n0(x.jutalek)) : ''}" placeholder="0" title="${esc(cim)}" />
         <span class="kozv-nev" title="${esc(cim)}">${esc(x.nev)}</span>`;
     }).join('');
-    return `<input class="arres arres-sajat" value="${s.sajatArres == null ? '' : esc(n0(s.sajatArres))}" placeholder="–" title="${esc('Mi árrésünk (Ft/t).' + (s.arresTol ? ` Érvényes ${datumHu(s.arresTol)}-tól.` : '') + osszes)}" />${reszek}`;
+    // Két soros cella (Zsolt, 12-20): felül félkövéren az összes árrés (ebből számol az ár), alatta kisebb szürke betűvel a bontás: mi + közvetítők (itt szerkeszthető).
+    const ossz = s.arres == null ? '–' : esc(n0(s.arres));
+    return `<div class="arres-ossz" title="Összes árrés (Ft/t), az ár ezzel számol">${ossz}</div><div class="arres-bontas"><input class="arres arres-sajat" value="${s.sajatArres == null ? '' : esc(n0(s.sajatArres))}" placeholder="–" title="${esc('Mi árrésünk (Ft/t).' + (s.arresTol ? ` Érvényes ${datumHu(s.arresTol)}-tól.` : '') + osszes)}" />${reszek}</div>`;
   }
 
   // Egy ügyfél-termék csoport: <tbody>, soronként egy gyár.
