@@ -32,13 +32,11 @@ export async function render(el, api) {
     <h1>Biblia</h1>
     <div class="kartya biblia-fej">
       <label>Árak ezen a napon<input type="date" id="bDatum" value="${esc(allapot.datum)}" /></label>
-      <label>Számolás ennyi tonnára<input id="bTonna" value="${esc(szam(allapot.tonna))}" style="width:110px" /></label>
       <label style="flex:1;min-width:220px">Keresés (vevő, település, termék, megjegyzés)<input id="bKeres" value="${esc(allapot.keres)}" placeholder="Kezdjen el gépelni..." /></label>
       <label>Termék<select id="bTermek"><option value="">Mind</option></select></label>
       <label class="pipa"><input type="checkbox" id="bLegolcsobb" ${allapot.csakLegolcsobb ? 'checked' : ''} /> csak a legolcsóbb gyár</label>
       <div class="biblia-gombok">
         <button class="btn secondary" id="bExcel" title="A képernyőn látszó sorok Excelben, Robi eredeti árlistájának formájában (fekvő, minden oldalon fejléc)">Exportálás Excelbe</button>
-        <button class="btn secondary" id="bGyari">Gyári árak</button>
         <button class="btn secondary" id="bUj">+ Új sor</button>
       </div>
     </div>
@@ -205,17 +203,11 @@ export async function render(el, api) {
   };
   const napIdozito = setInterval(napValtas, 30 * 1000);
   window.addEventListener('focus', napValtas);
-  q('#bTonna').addEventListener('change', (e) => {
-    const t = parseSzam(e.target.value);
-    if (!(t > 0)) { uzenet('A tonna legyen pozitív szám.', true); e.target.value = szam(allapot.tonna); return; }
-    allapot.tonna = t; betolt();
-  });
   let kesleltet = null;
   q('#bKeres').addEventListener('input', (e) => { allapot.keres = e.target.value; clearTimeout(kesleltet); kesleltet = setTimeout(tabla, 150); });
   q('#bTermek').addEventListener('change', (e) => { allapot.termek = e.target.value; tabla(); });
   q('#bLegolcsobb').addEventListener('change', (e) => { allapot.csakLegolcsobb = e.target.checked; tabla(); });
   // A gyári árak a Törzsadatok oldalon szerkeszthetők.
-  q('#bGyari').addEventListener('click', () => document.dispatchEvent(new CustomEvent('agromenza:megnyit', { detail: 'termekek' })));
   q('#bUj').addEventListener('click', () => { panel = panel === 'uj' ? null : 'uj'; panel ? ujSorPanel() : (q('#bPanel').innerHTML = ''); });
 
   // Excel: a képernyőn látszó (szűrt, rendezett) sorok, Robi eredeti árlistájának formájában (excel.js).
