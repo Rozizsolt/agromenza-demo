@@ -9,6 +9,13 @@ const ft = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 });
 export async function render(el, api) {
   el.innerHTML = `
     <h1>Közvetítők</h1>
+    <h2 style="margin-top:8px">Elszámolás</h2>
+    <p class="muted kis" style="margin-top:-8px">Közvetítőnként a szállítási hét szerinti időszak rendelései, a felírt jutalék és a ténylegesen kifizetendő rész. Csak a rendeléskor rögzített jutalékkal számol: az ennél a verziónál korábbi, már végleges rendeléseknél nincs rögzített jutalék. A „függőben” rendelések összege még változhat. Az inaktívvá tett közvetítő is megkapja a jutalékát (az Aktív pipa csak a választólistákból veszi ki).</p>
+    <div class="form wrap" style="align-items:flex-end">
+      <label>Tól<input type="date" id="eTol" /></label><label>Ig<input type="date" id="eIg" /></label>
+      <button class="btn secondary" id="eMutat">Mutat</button>
+      <button class="btn" id="eExcel">Exportálás Excelbe</button></div>
+    <div id="elszam"></div>
     <p>Akik ügyfelet (vagy egy ügyfél egy termékét) hozták, és extra árrést tesznek az árra. A <strong>megjelenítési név</strong> látszik a Bibliában.
     A <strong>kifizetési arány</strong> azt mondja meg, hogy a nekik felírt jutalékból mennyit kapnak meg (pl. 100% vagy 50%).
     A Bibliában mindig a felírt jutalék látszik („4000 + 1000”), az elszámolásnál a kifizetendő rész számít (50%-nál 500).</p>
@@ -27,12 +34,7 @@ export async function render(el, api) {
     <p class="muted kis" id="atP" style="margin-top:-8px">Az ügyfelek Jegyzet mezőjében rövidítések állnak (M.T., K.S./KAPÁS, G.R., M.G.), a Biblia-sorok megjegyzésében pedig az árrés bontása („árrés: (4000+1000)”).
     Az átemelés ezekből létrehozza a hozzárendeléseket (ügyfél + termék szinten, ahol a bontás megvan) és a jutalékokat, a régi szövegeket nem bántja.</p>
     <div id="atemel"></div>
-    <h2>Elszámolás</h2>
-    <p class="muted kis" style="margin-top:-8px">Közvetítőnként a szállítási hét szerinti időszak rendelései, a felírt jutalék és a ténylegesen kifizetendő rész. Csak a rendeléskor rögzített jutalékkal számol: az ennél a verziónál korábbi, már végleges rendeléseknél nincs rögzített jutalék. A „függőben” rendelések összege még változhat. Az inaktívvá tett közvetítő is megkapja a jutalékát (az Aktív pipa csak a választólistákból veszi ki).</p>
-    <div class="form wrap" style="align-items:flex-end">
-      <label>Tól<input type="date" id="eTol" /></label><label>Ig<input type="date" id="eIg" /></label>
-      <button class="btn secondary" id="eMutat">Mutat</button></div>
-    <div id="elszam"></div>`;
+`;
   const q = (x) => el.querySelector(x);
 
   let koz = [];
@@ -119,5 +121,15 @@ export async function render(el, api) {
         ${k.tetelek.map((t) => `<tr><td>${esc(t.het)}${t.vegleges ? '' : ' <span class="muted kis">(függőben)</span>'}</td><td>${esc(t.ugyfel)}</td><td>${esc(t.termek)}</td><td>${szam(t.tonna)}</td><td>${ft.format(t.jutalek)}</td><td>${ft.format(t.szazalek)}%</td><td>${ft.format(t.kifizetendo)}</td></tr>`).join('')}
         </tbody></table></div>`).join('') : '<p class="muted">Ebben az időszakban nincs közvetítős rendelés.</p>';
     } catch (e) { uzenet(e.message, true); }
+  };
+  q('#eExcel').onclick = async () => {
+    const gomb = q('#eExcel');
+    gomb.disabled = true;
+    try {
+      const r = await api.adat('kozvetitok', 'elszamolas', q('#eTol').value, q('#eIg').value);
+      const e = await api.invoke('modul:kozvetitok-excel', r, q('#eTol').value, q('#eIg').value);
+      if (!e.ok) { uzenet(e.hiba, true); return; }
+      uzenet(`Excel elkészült: ${e.tetelek} tétel.`);
+    } catch (e) { uzenet(e.message, true); } finally { gomb.disabled = false; }
   };
 }
