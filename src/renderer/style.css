@@ -365,3 +365,15 @@ table.rendelesek td.gombok .btn { padding: 5px 9px; font-size: 13px; }
 .ugyfel-allapot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid #eee; }
 .ugyfel-allapot .pipa-sor { margin-top: 0; }
 .ugyfel-allapot .btn { margin-left: auto; }
+
+/* Felhő üzemmód: belépés és kapcsolatjelzés */
+#kapcsolat-sav { position: fixed; top: 0; left: 0; right: 0; z-index: 10000; background: var(--piros); color: #fff; font-weight: 700; text-align: center; padding: 10px 16px; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+body.offline { padding-top: 42px; }
+#belepes { position: fixed; inset: 0; z-index: 9999; background: var(--hatter); display: flex; align-items: center; justify-content: center; }
+.belepes-doboz { background: #fff; border: 1px solid var(--vonal); border-top: 6px solid var(--sarga); border-radius: 6px; padding: 28px 32px; width: 340px; display: flex; flex-direction: column; gap: 14px; }
+.belepes-doboz .wordmark { font-size: 30px; }
+.belepes-hiba { color: var(--piros); font-weight: 600; min-height: 20px; font-size: 14px; }
+#teszt-sav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10000; background: #e07b00; color: #fff; font-weight: 700; text-align: center; padding: 6px 16px; letter-spacing: 1px; pointer-events: none; }
+body:has(#teszt-sav) #sidebar { border-top-color: #e07b00; }
+
+.verzio { margin-top: 6px; font-size: 11px; opacity: 0.6; }

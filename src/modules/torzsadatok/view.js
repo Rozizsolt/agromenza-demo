@@ -70,18 +70,28 @@ async function fuvar(api, el) {
   });
 }
 
+// A díjtáblák kinyitott/bezárt állapota megmarad (helyben, gépenként); amit még nem állítottak, ott az első nyitva.
+const DIJ_KULCS = 'agromenza:dijtabla-nyitott';
+const dijNyitott = () => { try { return JSON.parse(localStorage.getItem(DIJ_KULCS) || '{}') || {}; } catch { return {}; } };
+const nyitottDij = (t, tablak) => { const v = dijNyitott()[`${t.tipus}|${t.ervenyes_tol}`]; return v === undefined ? t === tablak[0] : v; };
+
 // A díjtáblák: típusonként (Hurkás) és érvényességi naponként; a díjak helyben átírhatók, új napra másolható.
 async function dijak(api, el) {
   const tablak = await api.adat('torzsadatok', 'dijTablak');
   const maiNap = ma();
   const ft = (n) => Number(n).toLocaleString('hu-HU');
-  el.innerHTML = tablak.map((t) => `<details class="kartya" ${t === tablak[0] ? 'open' : ''}><summary><strong>${esc(t.tipus)}</strong> – érvényes ${esc(t.ervenyes_tol)} naptól · a teljes ${t.kamion_t} t-os kamionra${t.ervenyes_tol > maiNap ? ` <button class="btn kicsi secondary" data-torol-tabla="${esc(t.tipus)}|${esc(t.ervenyes_tol)}">Törlés</button> <span class="muted kis">(még nem érvényes)</span>` : ''}</summary>
+  el.innerHTML = tablak.map((t) => `<details class="kartya" data-kulcs="${esc(t.tipus)}|${esc(t.ervenyes_tol)}" ${nyitottDij(t, tablak) ? 'open' : ''}><summary><strong>${esc(t.tipus)}</strong> – érvényes ${esc(t.ervenyes_tol)} naptól · a teljes ${t.kamion_t} t-os kamionra${t.ervenyes_tol > maiNap ? ` <button class="btn kicsi secondary" data-torol-tabla="${esc(t.tipus)}|${esc(t.ervenyes_tol)}">Törlés</button> <span class="muted kis">(még nem érvényes)</span>` : ''}</summary>
       <table class="belso" style="width:auto"><thead><tr><th>Km-től</th><th>Km-ig</th><th>Díj</th><th>Egység</th></tr></thead><tbody>
       ${t.sorok.map((s) => `<tr><td class="jobb">${s.km_tol}</td><td class="jobb">${s.km_ig >= 100000 ? '∞' : s.km_ig}</td><td><input data-dij="${s.id}" value="${ft(s.dij)}" style="width:90px;text-align:right" /></td><td class="muted">${esc(s.egyseg)}</td></tr>`).join('')}
       </tbody></table></details>`).join('') + `
     <div class="form"><label>Új díjtábla érvényes ettől<input type="date" id="dUjNap" /></label>
       <label>Típus<select id="dUjTipus">${[...new Set(tablak.map((t) => t.tipus))].map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>
       <button class="btn" id="dUj">Új díjtábla (a legutóbbi másolata)</button></div>`;
+  el.querySelectorAll('details[data-kulcs]').forEach((d) => d.addEventListener('toggle', () => {
+    const m = dijNyitott();
+    m[d.dataset.kulcs] = d.open;
+    try { localStorage.setItem(DIJ_KULCS, JSON.stringify(m)); } catch { /* nem fontos */ }
+  }));
   el.onchange = async (e) => {
     if (!e.target.dataset.dij) return;
     const d = parseSzam(e.target.value);
