@@ -51,8 +51,25 @@ function savok(lista, szin, tobb = true) {
   return h;
 }
 
+// Közvetítők forgalma és jutalka a kiválasztott időszakra (a szűrőkhöz igazodik). Jutalék = rögzített Ft/t × tonna; kifizetendő = a kifizetési arány szerinti rész.
+function kozvetitoKartya(a) {
+  const k = a.kozvetitok;
+  const tart = a.kozvResz ? `${a.kozvResz.tol} – ${a.kozvResz.ig}` : `${a.tol} – ${a.ig}`;
+  const valaszto = `<label>Időszak <select id="fKozvResz"><option value="">A teljes megjelenített tartomány</option>${a.kozvReszek.map((x) => `<option value="${esc(x.kulcs)}"${a.kozvResz && a.kozvResz.kulcs === x.kulcs ? ' selected' : ''}>${esc(x.cimke)}</option>`).join('')}</select></label>`;
+  if (!k.length) return `<div class="kartya"><h2 style="margin-top:0">Közvetítők</h2>${valaszto}<p class="muted">${esc(tart)}: nincs közvetítős rendelés ebben az időszakban${a.szuro.kozvetito_id ? ' ezzel a közvetítővel' : ''}.</p></div>`;
+  const sor = (x) => `<tr><td>${esc(x.nev)}</td><td style="text-align:right">${esc(szam(Math.round(x.tonna * 10) / 10))} t</td><td style="text-align:right">${x.db}</td><td style="text-align:right">${esc(ft(x.osszeg))}</td><td style="text-align:right">${esc(ft(Math.round(x.jutalek)))}</td><td style="text-align:right"><strong>${esc(ft(Math.round(x.kifizetendo)))}</strong></td></tr>`;
+  const o = a.kozvetitoOsszes;
+  return `<div class="kartya"><h2 style="margin-top:0">Közvetítők: forgalom és jutalék</h2>${valaszto} <span class="muted">${esc(tart)}</span>
+    <table class="szerk"><thead><tr><th>Közvetítő</th><th>Forgalom (tonna)</th><th>Rendelés</th><th>Nettó érték</th><th>Jutalék</th><th>Kifizetendő</th></tr></thead>
+    <tbody>${k.map(sor).join('')}</tbody>
+    ${k.length > 1 ? `<tfoot><tr><td><strong>Összesen</strong></td><td></td><td></td><td></td><td style="text-align:right"><strong>${esc(ft(Math.round(o.jutalek)))}</strong></td><td style="text-align:right"><strong>${esc(ft(Math.round(o.kifizetendo)))}</strong></td></tr></tfoot>` : ''}</table>
+    <p class="muted">A forgalom a közvetítő rendeléseinek összes tonnája. Egy rendelésnek több közvetítője is lehet, ilyenkor mindegyiknél megjelenik. Jutalék = a rendeléskor rögzített Ft/t × tonna, kifizetendő = a közvetítő kifizetési aránya szerinti rész. Itt a szállítás napja számít (ha az még nincs meg, a hét hétfője); a Közvetítők oldal Elszámolása a szállítási hét szerint számol, ezért hónap- vagy évhatáron átnyúló hétnél a kettő eltérhet.</p></div>`;
+}
+
 export async function render(el, api) {
   let idoszak = 'het', ev = null;
+  const szuro = { telephely_id: 0, kozvetito_id: 0, termek_id: 0 };
+  let kozvResz = '', keres = 0;
 
   el.innerHTML = `
     <h1>Statisztika</h1>
@@ -60,6 +77,10 @@ export async function render(el, api) {
       <div><div class="muted" style="font-size:14px;font-weight:600;margin-bottom:4px">Időszak</div>
         <div class="szegmens" id="idoszak">${IDOSZAKOK.map(([k, c, t]) => `<button type="button" data-k="${k}" title="${esc(t)}">${esc(c)}</button>`).join('')}</div></div>
       <label id="evBlokk">Év <select id="ev"></select></label>
+      <label>Gyár <select id="fGyar"></select></label>
+      <label>Termék <select id="fTermek"></select></label>
+      <label>Közvetítő <select id="fKozv"></select></label>
+      <button type="button" id="fTorol" class="masodlagos">Szűrők törlése</button>
       <span class="muted" id="tartomany" style="padding-bottom:10px"></span>
     </div>
     <div id="tartalom"></div>`;
@@ -67,8 +88,15 @@ export async function render(el, api) {
 
   async function frissit() {
     el.querySelectorAll('#idoszak button').forEach((b) => b.classList.toggle('aktiv', b.dataset.k === idoszak));
-    const a = await api.adat('statisztika', 'osszesito', { idoszak, ev });
+    const sorsz = ++keres;
+    const a = await api.adat('statisztika', 'osszesito', { idoszak, ev, szuro, kozvReszKulcs: kozvResz });
+    if (sorsz !== keres) return; // közben újabb kérés indult: a régi választ eldobjuk
     ev = a.ev;
+    if (!a.kozvResz) kozvResz = '';
+    const opt = (lista, v, mind) => `<option value="0">${mind}</option>` + lista.map((x) => `<option value="${x.id}"${x.id === v ? ' selected' : ''}>${esc(x.nev)}</option>`).join('');
+    $('#fGyar').innerHTML = opt(a.opciok.telephelyek, szuro.telephely_id, 'Minden gyár');
+    $('#fTermek').innerHTML = opt(a.opciok.termekek, szuro.termek_id, 'Minden termék');
+    $('#fKozv').innerHTML = opt(a.opciok.kozvetitok, szuro.kozvetito_id, 'Mindenki / nincs szűrés');
     $('#ev').innerHTML = a.evek.map((e) => `<option value="${e}"${e === ev ? ' selected' : ''}>${e}</option>`).join('');
     $('#evBlokk').style.display = idoszak === 'ev' ? 'none' : '';
     const egyseg = 'rendelés';
@@ -80,6 +108,7 @@ export async function render(el, api) {
         <div class="csempe"><div class="szam">${esc(szam(Math.round(a.osszes.atlagTonna * 10) / 10))}</div>tonna / ${egyseg}</div>
         <div class="csempe"><div class="szam" style="font-size:30px">${esc(ft(a.osszes.osszeg))}</div>nettó érték</div>
       </div>
+      ${kozvetitoKartya(a)}
       <div class="kartya"><h2 style="margin-top:0">Tonna ${esc(a.idoszak === 'het' ? 'hetente' : a.idoszak === 'honap' ? 'havonta' : 'évente')}</h2>${oszlopDiagram(a.sorozat, 'tonna', 't', '#3d825d')}</div>
       <div class="kartya"><h2 style="margin-top:0">Rendelésszám ${esc(a.idoszak === 'het' ? 'hetente' : a.idoszak === 'honap' ? 'havonta' : 'évente')}</h2>${oszlopDiagram(a.sorozat, 'db', 'db', '#c9a925')}</div>
       <div class="kartya"><h2 style="margin-top:0">Termékek szerint</h2>${savok(a.termekek, '#3d825d', true)}</div>
@@ -91,7 +120,11 @@ export async function render(el, api) {
       <p class="muted">A listák tonna szerint csökkenők; a sáv hossza a legnagyobbhoz viszonyított. A rendelés a szállítás napja szerint számol, ha az még nincs meg, a szállítás hetének hétfője szerint. A tervezett (jövőbeli) rendelések is benne vannak.</p>`;
   }
 
-  $('#ev').onchange = (e) => { ev = Number(e.target.value); frissit(); };
-  $('#idoszak').onclick = (e) => { const k = e.target.dataset?.k; if (k) { idoszak = k; frissit(); } };
+  for (const [id, kulcs] of [['#fGyar', 'telephely_id'], ['#fTermek', 'termek_id'], ['#fKozv', 'kozvetito_id']])
+    $(id).onchange = (e) => { szuro[kulcs] = Number(e.target.value); frissit(); };
+  $('#fTorol').onclick = () => { szuro.telephely_id = szuro.termek_id = szuro.kozvetito_id = 0; frissit(); };
+  $('#tartalom').addEventListener('change', (e) => { if (e.target.id === 'fKozvResz') { kozvResz = e.target.value; frissit(); } });
+  $('#ev').onchange = (e) => { ev = Number(e.target.value); kozvResz = ''; frissit(); };
+  $('#idoszak').onclick = (e) => { const k = e.target.dataset?.k; if (k) { idoszak = k; kozvResz = ''; frissit(); } };
   frissit();
 }

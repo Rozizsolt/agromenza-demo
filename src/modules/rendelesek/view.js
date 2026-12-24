@@ -93,8 +93,10 @@ export async function render(el, api) {
         info.innerHTML = `<div style="color:#b3261e"><strong>⚠ ${esc(e.hiba)}</strong></div>`;
         return;
       }
-      const fajl = e.fajlok.length ? `Gyári kódigénylés: ${e.fajlok.length} fájl elkészült.` : 'Erre a hétre nincs rendelés, amire kódot kellene kérni.';
-      uzenet(fajl, !e.fajlok.length);
+      const nyitva = (e.nyitva || []).length;
+      const fajl = (e.fajlok.length ? `Gyári kódigénylés: ${e.fajlok.length} fájl elkészült.` : nyitva ? 'Egyik fájl sem frissült.' : 'Erre a hétre nincs rendelés, amire kódot kellene kérni.')
+        + (nyitva ? ` ${nyitva} fájl nyitva van az Excelben, ezért NEM frissült: zárja be, és nyomja meg újra a gombot.` : '');
+      uzenet(fajl, !e.fajlok.length || !!nyitva);
       const info = q('#rExcelInfo');
       info.style.display = '';
       info.innerHTML = `<strong>${esc(fajl)}</strong>${e.dir ? ` Mappa: ${esc(e.dir)}` : ''}` +
@@ -110,8 +112,10 @@ export async function render(el, api) {
     try {
       const e = await api.invoke('modul:heti-tablazat', het(valasztott).tol);
       if (!e.ok) { uzenet(e.hiba, true); return; }
-      const fajl = e.fajlok.length ? `${e.fajlok.length} fájl elkészült.` : 'Erre a hétre nincs a táblázatba kerülő rendelés.';
-      uzenet(fajl, !e.fajlok.length);
+      const nyitva = (e.nyitva || []).length;
+      const fajl = (e.fajlok.length ? `${e.fajlok.length} fájl elkészült.` : nyitva ? 'Egyik fájl sem frissült.' : 'Erre a hétre nincs a táblázatba kerülő rendelés.')
+        + (nyitva ? ` ${nyitva} fájl nyitva van az Excelben, ezért NEM frissült: zárja be, és nyomja meg újra a gombot.` : '');
+      uzenet(fajl, !e.fajlok.length || !!nyitva);
       const info = q('#rExcelInfo');
       info.style.display = '';
       info.innerHTML = `<strong>Heti táblázat:</strong> ${esc(fajl)}${e.dir ? ` Mappa: ${esc(e.dir)}` : ''}` +
