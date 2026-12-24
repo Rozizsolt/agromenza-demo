@@ -63,7 +63,7 @@ function kozvetitoKartya(a) {
     <table class="szerk"><thead><tr><th>Közvetítő</th><th>Forgalom (tonna)</th><th>Rendelés</th><th>Nettó érték</th><th>Jutalék</th><th>Kifizetendő</th></tr></thead>
     <tbody>${k.map(sor).join('')}</tbody>
     ${k.length > 1 ? `<tfoot><tr><td><strong>Összesen</strong></td><td></td><td></td><td></td><td style="text-align:right"><strong>${esc(ft(Math.round(o.jutalek)))}</strong></td><td style="text-align:right"><strong>${esc(ft(Math.round(o.kifizetendo)))}</strong></td></tr></tfoot>` : ''}</table>
-    <p class="muted">A forgalom a közvetítő rendeléseinek összes tonnája. Egy rendelésnek több közvetítője is lehet, ilyenkor mindegyiknél megjelenik. Jutalék = a rendeléskor rögzített Ft/t × tonna, kifizetendő = a közvetítő kifizetési aránya szerinti rész. Itt a szállítás napja számít (ha az még nincs meg, a hét hétfője); a Közvetítők oldal Elszámolása a szállítási hét szerint számol, ezért hónap- vagy évhatáron átnyúló hétnél a kettő eltérhet.</p></div>`;
+    <p class="muted">A forgalom a közvetítő rendeléseinek összes tonnája. Egy rendelésnek több közvetítője is lehet, ilyenkor mindegyiknél megjelenik. Jutalék = a rendeléskor rögzített Ft/t × tonna, kifizetendő = a közvetítő kifizetési aránya szerinti rész. Itt a szállítás napja számít (ha az még nincs meg, a hét hétfője), mint a Közvetítők oldal elszámolásában.</p></div>`;
 }
 
 export async function render(el, api) {
